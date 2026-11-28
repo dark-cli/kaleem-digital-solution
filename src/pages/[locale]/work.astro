@@ -152,7 +152,12 @@ const cases = isAr ? [
                 <PhoneFrame src={c.stage.phone} alt={c.stage.phoneAlt} class="case-stage-phone" finish="paper" sizes="140px" loading="eager" />
               </span>
             )}
-            {c.slides && <Slides images={c.slides} class="case-slides" imgClass="case-slide-img" sizes="(min-width: 900px) 50vw, 100vw" loading="eager" />}
+            {c.slides && (
+              <span class="case-slides-wrap">
+                <Slides images={c.slides} class="case-slides" imgClass="case-slide-img" sizes="(min-width: 900px) 50vw, 100vw" loading="eager" />
+                {ci === 0 && <Image src="/assets/bear/doctor-bear.png" alt="" class="case-mascot" sizes="240px" loading="eager" />}
+              </span>
+            )}
             {!c.image && !c.stage && !c.slides && <span class={`case-shot-placeholder ${c.accent}`} aria-hidden="true"></span>}
             <span class="case-body">
               {ci === 0 && <span class="product-eyebrow">{T.productEyebrow}</span>}
@@ -237,6 +242,10 @@ const cases = isAr ? [
     aspect-ratio: 1200 / 1252;
     border-bottom: 2px solid var(--k-ink);
   }
+  /* The product's character stands in the picture's lower corner, as the
+     phone does on the debt-collection tile. */
+  .case-slides-wrap { position: relative; display: block; }
+  .case-slides-wrap :global(.case-mascot) { position: absolute; bottom: 2px; inset-inline-end: 2%; width: 42%; height: auto; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.18)); pointer-events: none; z-index: 3; }
   .case-body { display: flex; flex-direction: column; gap: 14px; padding: 26px 28px 28px; }
   .case-body h2 { margin: 0; font-size: clamp(24px, 2.6vw, 32px); color: var(--k-ink); }
   .case-body p { margin: 0; font-size: 16px; line-height: 1.6; }

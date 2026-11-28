@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import WindowWidget from "../../components/WindowWidget.astro";
+import Image from "../../components/Image.astro";
 import PhoneFrame from "../../components/PhoneFrame.astro";
 import { currentLocale, localizedHref } from "../../lib/i18n";
 import { SERVICE_BG, SERVICE_ICON, type ServiceId } from "../../data/services";
@@ -197,8 +198,11 @@ const KEEP_ICONS = [
         </dl>
         <a class="skb skb-butter" href={L("/medical-bear/")}>{T.bearCTA}</a>
       </div>
-      <a href={L("/medical-bear/")} class="work-shot window-link" aria-label={T.bearCTA}>
-        <WindowWidget images={T.bearSlides} slidesLabel={T.bearSlidesLabel} chromeColor="sky-shader" sizes="(min-width: 1056px) 50vw, 100vw" />
+      <a href={L("/medical-bear/")} class="work-shot work-stage window-link" aria-label={T.bearCTA}>
+        <span class="stage-win">
+          <WindowWidget images={T.bearSlides} slidesLabel={T.bearSlidesLabel} chromeColor="sky-shader" sizes="(min-width: 1056px) 50vw, 100vw" />
+        </span>
+        <Image src="/assets/bear/doctor-bear.png" alt="" class="stage-bear" sizes="300px" />
       </a>
     </div>
 
@@ -422,6 +426,9 @@ const KEEP_ICONS = [
   .work-stage { position: relative; display: block; }
   .stage-win { display: block; }
   .work-stage :global(.stage-phone) { position: absolute; inset-inline-end: -5%; bottom: -8%; width: 34%; max-width: 260px; }
+  /* The product's character stands over the window's lower corner, as the
+     phone does on the debt-collection case. */
+  .work-stage :global(.stage-bear) { position: absolute; inset-inline-end: -8%; bottom: -7%; width: 46%; max-width: 300px; height: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.18)); pointer-events: none; }
   .eyebrow-k { font-size: 15px; font-weight: 600; color: var(--k-ink-muted); }
   .work-text p { margin: 0; font-size: 18px; line-height: 30px; color: var(--k-ink); }
   .stats {
@@ -557,6 +564,7 @@ const KEEP_ICONS = [
     .work-grid + .work-grid { margin-top: 64px; }
     /* Keep the phone inside the page edge (no sideways scroll). */
     .work-stage :global(.stage-phone) { inset-inline-end: -2%; }
+    .work-stage :global(.stage-bear) { inset-inline-end: 0; bottom: -5%; width: 40%; }
     .flow-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   }
 
