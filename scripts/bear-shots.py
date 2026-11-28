@@ -11,9 +11,12 @@ in English, saved at twice the screen's pixels (SCALE):
 
     python3 scripts/bear-shots.py [--base http://localhost:5187] [--lang ar,en] [--theme dark] [--only lab,reports]
 
-The hero's light dashboard is the same shot in the light theme, copied by hand:
-    python3 scripts/bear-shots.py --theme light --only dashboard --out /some/dir
-    → screens/dashboard-light.png (from dashboard.png) and screens/dashboard-en-light.png (from dashboard-en.png)
+The dashboard cards (the product page's hero, the Solutions tile, the home page): the dashboard at the size of the
+other projects' pictures on the site (1200x1252), light and dark, so the windows match side by side:
+
+    python3 scripts/bear-shots.py --only dashboard --size 720x751 --fit 1200x1252 --suffix card --theme dark
+    python3 scripts/bear-shots.py --only dashboard --size 720x751 --fit 1200x1252 --suffix card-light --theme light
+    → screens/dashboard-card.png, dashboard-card-en.png, dashboard-card-light.png, dashboard-card-light-en.png
 
 Needs the clinic app (~/dev/clinic_MIP/web) running against that demo server; `npm run optimize:images` afterwards
 remakes the WebP variants.
@@ -54,10 +57,15 @@ ap.add_argument('--lang', default='ar,en')
 ap.add_argument('--theme', default='dark')
 ap.add_argument('--only', default='')
 ap.add_argument('--out', default=str(OUT))
+ap.add_argument('--size', default='')  # WxH: another window than SIZE
+ap.add_argument('--fit', default='')  # WxH: the saved picture resized to exactly this
+ap.add_argument('--suffix', default='')  # added to the file name: dashboard-<suffix>.png
 args = ap.parse_args()
 BASE = args.base.rstrip('/')
 OUT = Path(args.out)
 OUT.mkdir(parents=True, exist_ok=True)
+if args.size:
+    SIZE = dict(zip(('width', 'height'), (int(x) for x in args.size.split('x'))))
 
 
 def speaking(lang):
@@ -101,8 +109,12 @@ def main():
                         page.wait_for_selector('main', timeout=60000)
                         page.wait_for_timeout(4000)
                         page.mouse.move(0, 0)
-                        file = OUT / (f'{name}.png' if lang == 'ar' else f'{name}-{lang}.png')
+                        stem = f'{name}-{args.suffix}' if args.suffix else name
+                        file = OUT / (f'{stem}.png' if lang == 'ar' else f'{stem}-{lang}.png')
                         page.screenshot(path=str(file))
+                        if args.fit:
+                            from PIL import Image
+                            Image.open(file).resize(tuple(int(x) for x in args.fit.split('x')), Image.LANCZOS).save(file)
                         print(file.name, flush=True)
                     except Exception as e:  # noqa: BLE001 — a screen that can't open is reported, the rest go on
                         print(name, lang, 'FAILED', str(e).splitlines()[0], flush=True)

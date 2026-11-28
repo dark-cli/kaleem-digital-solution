@@ -21,9 +21,7 @@ const T = isAr ? {
   h1:          "منتجنا، والمنصات التي بنيناها لعملائنا.",
   lede:        "نظام نبنيه ونشغّله بأنفسنا، ومشاريع تثبت أن الانتقال من نظام قديم إلى نظام حديث ممكن دون فقدان البيانات أو توقّف العمل.",
   productEyebrow: "منتجنا",
-  productCta:  "تعرّف على المنتج",
-  productDemo: "شاهد النسخة الحيّة",
-  clientsHead: "مشاريع العملاء",
+  productCta:  "تعرّف على المنتج ←",
   moreSoon:    "المزيد من دراسات الحالة قريباً — حين يوافق عملاؤنا على مشاركة قصصهم.",
   readCase:    "اقرأ القصة كاملة ←",
   nextTitle:   "مشروعك التالي",
@@ -35,9 +33,7 @@ const T = isAr ? {
   h1:          "Our product, and the platforms we've built for clients.",
   lede:        "A system we build and run ourselves, and projects that prove a move from an old system to a modern one is possible without data loss or downtime.",
   productEyebrow: "Our product",
-  productCta:  "See the product",
-  productDemo: "See the live demo",
-  clientsHead: "Client projects",
+  productCta:  "See the product →",
   moreSoon:    "More case studies coming — as clients approve sharing their stories.",
   readCase:    "Read the full story →",
   nextTitle:   "Your project next",
@@ -54,8 +50,8 @@ const cases = isAr ? [
     image: "",
     imageAlt: "",
     slides: [
-      { src: "/assets/bear/screens/dashboard-light.png", alt: "لوحة العيادة في الوضع الفاتح: ربح اليوم والموافقات المعلّقة" },
-      { src: "/assets/bear/screens/dashboard.png",  alt: "لوحة العيادة في الوضع الداكن: ربح اليوم والموافقات المعلّقة" },
+      { src: "/assets/bear/screens/dashboard-card-light.png", alt: "لوحة العيادة في الوضع الفاتح: ربح اليوم والموافقات المعلّقة" },
+      { src: "/assets/bear/screens/dashboard-card.png",  alt: "لوحة العيادة في الوضع الداكن: ربح اليوم والموافقات المعلّقة" },
     ],
     accent: "bg-sky",
   },
@@ -95,8 +91,8 @@ const cases = isAr ? [
     image: "",
     imageAlt: "",
     slides: [
-      { src: "/assets/bear/screens/dashboard-en-light.png", alt: "Clinic dashboard in light mode: today's profit and pending approvals" },
-      { src: "/assets/bear/screens/dashboard-en.png",  alt: "Clinic dashboard in dark mode: today's profit and pending approvals" },
+      { src: "/assets/bear/screens/dashboard-card-light-en.png", alt: "Clinic dashboard in light mode: today's profit and pending approvals" },
+      { src: "/assets/bear/screens/dashboard-card-en.png",  alt: "Clinic dashboard in dark mode: today's profit and pending approvals" },
     ],
     accent: "bg-sky",
   },
@@ -128,9 +124,7 @@ const cases = isAr ? [
   },
 ];
 
-// Our own product leads the page; the client projects follow as tiles.
-const [product, ...clients] = cases;
-const DEMO_URL = "https://clinic.kaleem.dev/";
+// Our own product is the first tile; the client projects follow.
 ---
 
 <BaseLayout title={T.title} description={T.description}>
@@ -142,39 +136,10 @@ const DEMO_URL = "https://clinic.kaleem.dev/";
        a dashed "your project next" tile. New case studies are new tiles.
        Idea for later (docs/notes.md): once there are enough projects, the
        hero shows the best one and this gallery holds the rest. ─── -->
-  <!-- ─── THE PRODUCT: one wide window, first on the page ─── -->
-  <section class="work-product">
-    <div class="container">
-      <article class="sk product-card">
-        <span class="case-chrome" data-sky aria-hidden="true"><i></i><i></i><i></i></span>
-        <div class="product-grid">
-          <div class="product-text">
-            <span class="product-eyebrow">{T.productEyebrow}</span>
-            <h2>{product.title}</h2>
-            <p>{product.summary}</p>
-            <span class="case-tags">
-              {product.tags.map((t, i) => (
-                <span class={`k-tag ${product.tagBg[i]}`}>{t}</span>
-              ))}
-            </span>
-            <div class="product-actions">
-              <a class="skb skb-butter" href={product.href}>{T.productCta}</a>
-              <a class="fbtn fbtn-paper" href={DEMO_URL} target="_blank" rel="noopener">{T.productDemo} <span aria-hidden="true">↗</span></a>
-            </div>
-          </div>
-          <a class="product-shot" href={product.href} aria-label={T.productCta}>
-            <Slides images={product.slides ?? []} class="case-slides" imgClass="case-slide-img" sizes="(min-width: 900px) 50vw, 100vw" loading="eager" />
-          </a>
-        </div>
-      </article>
-    </div>
-  </section>
-
   <section class="work-list">
     <div class="container">
-      <h2 class="clients-head">{T.clientsHead}</h2>
       <div class="cases-grid">
-        {clients.map((c) => {
+        {cases.map((c, ci) => {
           // A project without its own page yet is a plain tile, not a link.
           const Tile = c.href ? "a" : "div";
           return (
@@ -190,6 +155,7 @@ const DEMO_URL = "https://clinic.kaleem.dev/";
             {c.slides && <Slides images={c.slides} class="case-slides" imgClass="case-slide-img" sizes="(min-width: 900px) 50vw, 100vw" loading="eager" />}
             {!c.image && !c.stage && !c.slides && <span class={`case-shot-placeholder ${c.accent}`} aria-hidden="true"></span>}
             <span class="case-body">
+              {ci === 0 && <span class="product-eyebrow">{T.productEyebrow}</span>}
               <h2>{c.title}</h2>
               <p>{c.summary}</p>
               <span class="case-tags">
@@ -197,7 +163,7 @@ const DEMO_URL = "https://clinic.kaleem.dev/";
                   <span class={`k-tag ${c.tagBg[i]}`}>{t}</span>
                 ))}
               </span>
-              {c.href && <span class="case-more">{T.readCase}</span>}
+              {c.href && <span class="case-more">{ci === 0 ? T.productCta : T.readCase}</span>}
             </span>
           </Tile>
           );
@@ -220,23 +186,9 @@ const DEMO_URL = "https://clinic.kaleem.dev/";
     padding: 0 var(--k-gutter-desktop);
   }
 
-  .work-list { padding: 64px 0 96px; }
-  .clients-head { margin: 0 0 32px; font-size: clamp(28px, 3vw, 38px); }
-
-  /* The product: a wide window, the story beside its screen. */
-  .work-product { padding: 72px 0 0; }
-  .product-card { padding: 0; overflow: hidden; background: var(--k-paper); }
-  .product-card > :global(*) { margin: 0; }
-  .product-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: stretch; }
-  .product-text { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 44px 44px 44px; justify-content: center; }
+  .work-list { padding: 72px 0 96px; }
   .product-eyebrow { font-family: var(--k-font-mono); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-ink-muted); }
   :global(html[dir="rtl"]) .product-eyebrow { font-family: var(--k-font-sans); font-size: 16px; font-weight: 600; letter-spacing: 0; }
-  .product-text h2 { margin: 0; font-size: clamp(38px, 4.4vw, 60px); line-height: 1.05; }
-  .product-text p { margin: 0; font-size: 17px; line-height: 1.65; }
-  .product-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; }
-  .product-shot { position: relative; display: block; min-height: 460px; border-inline-start: 2px solid var(--k-ink); }
-  .product-shot :global(.case-slides) { position: absolute; inset: 0; display: block; }
-  .product-shot :global(.case-slide-img) { object-position: top center; }
 
   .cases-grid {
     display: grid;
@@ -357,15 +309,11 @@ const DEMO_URL = "https://clinic.kaleem.dev/";
   .case-next:hover .next-link { text-decoration-color: var(--k-sky); }
 
   @media (max-width: 900px) {
-    .product-grid { grid-template-columns: minmax(0, 1fr); }
-    .product-shot { min-height: 0; aspect-ratio: 5 / 4; border-inline-start: 0; border-top: 2px solid var(--k-ink); }
-    .product-text { padding: 28px 24px 30px; }
     .cases-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   }
   @media (max-width: 672px) {
     .container { padding: 0 var(--k-gutter-mobile); }
     .work-list { padding: 40px 0 64px; }
-    .work-product { padding: 40px 0 0; }
     .case-body { padding: 20px; }
     .case-next { padding: 32px 20px; }
   }

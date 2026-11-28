@@ -261,8 +261,8 @@ const T = isAr ? {
   heroAlt:     "لوحة العيادة في الدب الطبي: صافي اليوم والموافقات المعلّقة ومرضى اليوم",
   heroSlidesLabel: "لوحة العيادة بالوضعين الداكن والفاتح",
   heroSlides: [
-    { src: "/assets/bear/screens/dashboard.png",  alt: "لوحة العيادة في الوضع الداكن: ربح اليوم والموافقات المعلّقة ومرضى اليوم وحصيلة كل طبيب" },
-    { src: "/assets/bear/screens/dashboard-light.png", alt: "لوحة العيادة في الوضع الفاتح: ربح اليوم والموافقات المعلّقة ومرضى اليوم وحصيلة كل طبيب" },
+    { src: "/assets/bear/screens/dashboard-card.png",  alt: "لوحة العيادة في الوضع الداكن: ربح اليوم والموافقات المعلّقة ومرضى اليوم وحصيلة كل طبيب" },
+    { src: "/assets/bear/screens/dashboard-card-light.png", alt: "لوحة العيادة في الوضع الفاتح: ربح اليوم والموافقات المعلّقة ومرضى اليوم وحصيلة كل طبيب" },
   ],
 
   facts: [
@@ -327,8 +327,8 @@ const T = isAr ? {
   heroAlt:     "The Medical Bear clinic dashboard: today's net, pending approvals and today's patients",
   heroSlidesLabel: "The clinic dashboard in dark and light mode",
   heroSlides: [
-    { src: "/assets/bear/screens/dashboard-en.png",   alt: "The clinic dashboard in dark mode: today's profit, approvals waiting, today's patients and each doctor's day" },
-    { src: "/assets/bear/screens/dashboard-en-light.png", alt: "The clinic dashboard in light mode: today's profit, approvals waiting, today's patients and each doctor's day" },
+    { src: "/assets/bear/screens/dashboard-card-en.png",   alt: "The clinic dashboard in dark mode: today's profit, approvals waiting, today's patients and each doctor's day" },
+    { src: "/assets/bear/screens/dashboard-card-light-en.png", alt: "The clinic dashboard in light mode: today's profit, approvals waiting, today's patients and each doctor's day" },
   ],
 
   facts: [
@@ -1124,15 +1124,10 @@ const S = isAr ? {
   .mb-hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
   .mb-hero-text { display: flex; flex-direction: column; gap: 20px; }
   .mb-actions { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0; }
-  /* The screenshot is exactly as tall as the text beside it (top with the
-     eyebrow, bottom with the tags): it is taken out of the row's height
-     and fills it, cropped from the bottom. */
-  .mb-hero-grid { align-items: stretch; }
-  /* The window takes the text column's height, but never less than this, so the
-     one-line Arabic title gets the same window as the two-line English one. */
-  .mb-hero-shot { position: relative; min-height: 512px; }
-  .mb-hero-shot :global(.widget) { position: absolute; inset: 0; }
-  .mb-hero-shot :global(.widget-image) { object-fit: cover; object-position: top center; }
+  /* The window shows the dashboard at the size of the other projects'
+     pictures on the site (1200x1252), whole, so it matches them on the home
+     and Solutions pages. */
+  .mb-hero-shot { min-width: 0; align-self: center; }
   .mb-hero h1 { margin: 0; font-size: clamp(48px, 6vw, 80px); line-height: 1.05; letter-spacing: -0.03em; }
   :global(html[dir="rtl"]) .mb-hero h1 { letter-spacing: 0; line-height: 1.2; font-feature-settings: "rlig" 0; }
   .mb-lead { margin: 0; font-size: clamp(19px, 1.8vw, 24px); line-height: 1.4; font-weight: 600; }
@@ -1529,9 +1524,7 @@ const S = isAr ? {
     .faq-wrap { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   }
   @media (max-width: 900px) {
-    /* Stacked: the window keeps a landscape shape (the screenshot is taller
-       than wide and would fill a phone's whole screen), cropped from the bottom. */
-    .mb-hero-shot { min-height: 0; aspect-ratio: 5 / 4; max-width: 620px; width: 100%; justify-self: center; }
+    .mb-hero-shot { width: 100%; max-width: 560px; justify-self: center; }
     .mb-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   }
 

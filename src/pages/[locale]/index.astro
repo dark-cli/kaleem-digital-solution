@@ -41,8 +41,8 @@ const T = isAr ? {
   bearCTA: "تعرّف على المنتج",
   bearSlidesLabel: "لوحة العيادة بالوضعين الفاتح والداكن",
   bearSlides: [
-    { src: "/assets/bear/screens/dashboard-light.png", alt: "لوحة العيادة في الدب الطبي: ربح اليوم والموافقات المعلّقة ومرضى اليوم" },
-    { src: "/assets/bear/screens/dashboard.png", alt: "لوحة العيادة في الدب الطبي بالوضع الداكن" },
+    { src: "/assets/bear/screens/dashboard-card-light.png", alt: "لوحة العيادة في الدب الطبي: ربح اليوم والموافقات المعلّقة ومرضى اليوم" },
+    { src: "/assets/bear/screens/dashboard-card.png", alt: "لوحة العيادة في الدب الطبي بالوضع الداكن" },
   ],
   workEyebrow: "أعمالنا",
   workTitle: "مركز العمران الطبي، البصرة",
@@ -100,8 +100,8 @@ const T = isAr ? {
   bearCTA: "See the product",
   bearSlidesLabel: "The clinic dashboard in light and dark mode",
   bearSlides: [
-    { src: "/assets/bear/screens/dashboard-en-light.png", alt: "The Medical Bear clinic dashboard: today's profit, approvals waiting and today's patients" },
-    { src: "/assets/bear/screens/dashboard-en.png", alt: "The Medical Bear clinic dashboard in dark mode" },
+    { src: "/assets/bear/screens/dashboard-card-light-en.png", alt: "The Medical Bear clinic dashboard: today's profit, approvals waiting and today's patients" },
+    { src: "/assets/bear/screens/dashboard-card-en.png", alt: "The Medical Bear clinic dashboard in dark mode" },
   ],
   workEyebrow: "Our work",
   workTitle: "Alimran Medical Center, Basra",
@@ -197,7 +197,7 @@ const KEEP_ICONS = [
         </dl>
         <a class="skb skb-butter" href={L("/medical-bear/")}>{T.bearCTA}</a>
       </div>
-      <a href={L("/medical-bear/")} class="work-shot work-bear window-link" aria-label={T.bearCTA}>
+      <a href={L("/medical-bear/")} class="work-shot window-link" aria-label={T.bearCTA}>
         <WindowWidget images={T.bearSlides} slidesLabel={T.bearSlidesLabel} chromeColor="sky-shader" sizes="(min-width: 1056px) 50vw, 100vw" />
       </a>
     </div>
@@ -419,11 +419,6 @@ const KEEP_ICONS = [
   .work-flip .work-text { order: 2; }
   /* Dashboard window at the same size as the first case's, with the
      phone hanging over its lower corner. */
-  /* The product's window: the screenshot is taller than wide, so the window
-     keeps a landscape shape and crops it from the bottom. */
-  .work-bear { position: relative; display: block; aspect-ratio: 6 / 5; }
-  .work-bear :global(.widget) { position: absolute; inset: 0; }
-  .work-bear :global(.widget-image) { object-fit: cover; object-position: top center; }
   .work-stage { position: relative; display: block; }
   .stage-win { display: block; }
   .work-stage :global(.stage-phone) { position: absolute; inset-inline-end: -5%; bottom: -8%; width: 34%; max-width: 260px; }
