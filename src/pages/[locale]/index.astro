@@ -30,6 +30,20 @@ const T = isAr ? {
     { id: "networks",   name: "الشبكات والأمن",          line: "كاميرات وشبكات وواي فاي للزوار." },
     { id: "consulting", name: "الاستشارات والتدريب",     line: "نساعدك على القرار وندرّب فريقك." },
   ],
+  bearEyebrow: "منتجنا",
+  bearTitle: "الدب الطبي",
+  bearText: "نظام احترافي لإدارة العيادات: كل مريض متابَع، وكل دينار محسوب، وكل قسم على شاشة واحدة.",
+  bearStats: [
+    { value: "13", label: "لوحة تحكم" },
+    { value: "عربي + EN", label: "بلغتين" },
+    { value: "دون إنترنت", label: "يستمر في العمل" },
+  ],
+  bearCTA: "تعرّف على المنتج",
+  bearSlidesLabel: "لوحة العيادة بالوضعين الفاتح والداكن",
+  bearSlides: [
+    { src: "/assets/bear/screens/dashboard-light.png", alt: "لوحة العيادة في الدب الطبي: ربح اليوم والموافقات المعلّقة ومرضى اليوم" },
+    { src: "/assets/bear/screens/dashboard.png", alt: "لوحة العيادة في الدب الطبي بالوضع الداكن" },
+  ],
   workEyebrow: "أعمالنا",
   workTitle: "مركز العمران الطبي، البصرة",
   workText: "نقلنا موقع المركز من WordPress قديم ومعطّل إلى منصة حديثة يملكها المركز بالكامل.",
@@ -74,6 +88,20 @@ const T = isAr ? {
     { id: "systems",    name: "Management & store systems", line: "From one point of sale to many branches." },
     { id: "networks",   name: "Networks & security",        line: "Cameras, networks and guest Wi-Fi." },
     { id: "consulting", name: "Consulting & training",      line: "We help you decide, then train your team." },
+  ],
+  bearEyebrow: "Our product",
+  bearTitle: "The Medical Bear",
+  bearText: "A professional clinic management system: every patient followed, every dinar counted, every department on one screen.",
+  bearStats: [
+    { value: "13", label: "dashboards" },
+    { value: "AR + EN", label: "two languages" },
+    { value: "Offline", label: "keeps working" },
+  ],
+  bearCTA: "See the product",
+  bearSlidesLabel: "The clinic dashboard in light and dark mode",
+  bearSlides: [
+    { src: "/assets/bear/screens/dashboard-en-light.png", alt: "The Medical Bear clinic dashboard: today's profit, approvals waiting and today's patients" },
+    { src: "/assets/bear/screens/dashboard-en.png", alt: "The Medical Bear clinic dashboard in dark mode" },
   ],
   workEyebrow: "Our work",
   workTitle: "Alimran Medical Center, Basra",
@@ -153,6 +181,27 @@ const KEEP_ICONS = [
 
   <!-- ─── OUR WORK ─── -->
   <section id="work" class="work bg-paper-2">
+    <!-- Our own product leads, mirrored; the client cases follow. -->
+    <div class="container work-grid work-flip">
+      <div class="work-text">
+        <span class="eyebrow-k">{T.bearEyebrow}</span>
+        <h2 class="sec-h2">{T.bearTitle}</h2>
+        <p>{T.bearText}</p>
+        <dl class="stats">
+          {T.bearStats.map((s) => (
+            <div>
+              <dt><bdi>{s.value}</bdi></dt>
+              <dd>{s.label}</dd>
+            </div>
+          ))}
+        </dl>
+        <a class="skb skb-butter" href={L("/medical-bear/")}>{T.bearCTA}</a>
+      </div>
+      <a href={L("/medical-bear/")} class="work-shot work-bear window-link" aria-label={T.bearCTA}>
+        <WindowWidget images={T.bearSlides} slidesLabel={T.bearSlidesLabel} chromeColor="sky-shader" sizes="(min-width: 1056px) 50vw, 100vw" />
+      </a>
+    </div>
+
     <div class="container work-grid">
       <div class="work-text">
         <span class="eyebrow-k">{T.workEyebrow}</span>
@@ -370,6 +419,11 @@ const KEEP_ICONS = [
   .work-flip .work-text { order: 2; }
   /* Dashboard window at the same size as the first case's, with the
      phone hanging over its lower corner. */
+  /* The product's window: the screenshot is taller than wide, so the window
+     keeps a landscape shape and crops it from the bottom. */
+  .work-bear { position: relative; display: block; aspect-ratio: 6 / 5; }
+  .work-bear :global(.widget) { position: absolute; inset: 0; }
+  .work-bear :global(.widget-image) { object-fit: cover; object-position: top center; }
   .work-stage { position: relative; display: block; }
   .stage-win { display: block; }
   .work-stage :global(.stage-phone) { position: absolute; inset-inline-end: -5%; bottom: -8%; width: 34%; max-width: 260px; }

@@ -18,8 +18,12 @@ const T = isAr ? {
   title:       "الحلول — كليم",
   description: "مشاريع كليم في تحرير البيانات والتحديث الرقمي: استخراج البيانات وإعادة بناء المنصات.",
   eyebrow:     "",
-  h1:          "من مواقع قديمة إلى منصات حديثة ومتحررة.",
-  lede:        "كل مشروع ننجزه يثبت أن الانتقال من نظام قديم إلى نظام حديث ممكن دون فقدان البيانات أو توقّف العمل.",
+  h1:          "منتجنا، والمنصات التي بنيناها لعملائنا.",
+  lede:        "نظام نبنيه ونشغّله بأنفسنا، ومشاريع تثبت أن الانتقال من نظام قديم إلى نظام حديث ممكن دون فقدان البيانات أو توقّف العمل.",
+  productEyebrow: "منتجنا",
+  productCta:  "تعرّف على المنتج",
+  productDemo: "شاهد النسخة الحيّة",
+  clientsHead: "مشاريع العملاء",
   moreSoon:    "المزيد من دراسات الحالة قريباً — حين يوافق عملاؤنا على مشاركة قصصهم.",
   readCase:    "اقرأ القصة كاملة ←",
   nextTitle:   "مشروعك التالي",
@@ -28,8 +32,12 @@ const T = isAr ? {
   title:       "Solutions — Kaleem",
   description: "Digital liberation and modernization projects from Kaleem — data extraction and platform rebuilds.",
   eyebrow:     "Solutions",
-  h1:          "From legacy websites to liberated, modern platforms.",
-  lede:        "Every project we complete proves that migration from old systems to modern ones is possible without data loss or downtime.",
+  h1:          "Our product, and the platforms we've built for clients.",
+  lede:        "A system we build and run ourselves, and projects that prove a move from an old system to a modern one is possible without data loss or downtime.",
+  productEyebrow: "Our product",
+  productCta:  "See the product",
+  productDemo: "See the live demo",
+  clientsHead: "Client projects",
   moreSoon:    "More case studies coming — as clients approve sharing their stories.",
   readCase:    "Read the full story →",
   nextTitle:   "Your project next",
@@ -38,16 +46,16 @@ const T = isAr ? {
 
 const cases = isAr ? [
   {
-    title: "الدب الطبي — نظام إدارة العيادات",
-    summary: "نظام متكامل يدير العيادة من الاستقبال والمرضى حتى الحسابات: قائمة الانتظار والمواعيد، وطلبات الطبيب والمختبر، والصيدلية والمخزون، والحسابات. كل دينار يُتتبَّع من صندوق الاستقبال إلى حساب المالك. يعمل باللغة العربية والانجليزية، ويتيح لك إمكانية التعديل عليه بما يناسبك، من القوالب والقوائم والخيارات الغير محدودة.",
+    title: "الدب الطبي",
+    summary: "نظام احترافي لإدارة العيادات. الاستقبال والأطباء والمختبر والصيدلية والحسابات في نظام واحد: كل مريض متابَع، وكل دينار محسوب من صندوق الاستقبال إلى حساب المالك. بالعربية والإنجليزية، ويستمر في العمل حين ينقطع الإنترنت.",
     tags: ["إدارة العيادات", "لوحة الطبيب", "الصيدلية والمخزون", "المختبر", "الحسابات"],
     tagBg: ["tag-butter", "tag-sky", "tag-mint", "tag-lilac", "tag-peach"],
     href: "/ar/medical-bear/",
     image: "",
     imageAlt: "",
     slides: [
-      { src: "/assets/bear/dashboard-bear-dark.png",  alt: "لوحة العيادة في الوضع الداكن: صافي اليوم والموافقات المعلّقة" },
-      { src: "/assets/bear/dashboard-bear-light.png", alt: "لوحة العيادة في الوضع الفاتح: صافي اليوم والموافقات المعلّقة" },
+      { src: "/assets/bear/screens/dashboard-light.png", alt: "لوحة العيادة في الوضع الفاتح: ربح اليوم والموافقات المعلّقة" },
+      { src: "/assets/bear/screens/dashboard.png",  alt: "لوحة العيادة في الوضع الداكن: ربح اليوم والموافقات المعلّقة" },
     ],
     accent: "bg-sky",
   },
@@ -79,16 +87,16 @@ const cases = isAr ? [
   },
 ] : [
   {
-    title: "The Medical Bear — Clinic Management System",
-    summary: "A comprehensive system for managing your clinic—from reception and patient care to financial accounting. It covers everything: waiting lists and appointments, physician and laboratory orders, pharmacy and inventory management, and accounting. Every single unit of currency is tracked, from the reception cash desk all the way to the owner’s accounts. The system supports both Arabic and English and offers extensive customization options, allowing you to tailor templates, menus, and settings to your specific needs.",
+    title: "The Medical Bear",
+    summary: "A professional clinic management system. Reception, doctors, the lab, the pharmacy and the accounts work in one system: every patient followed, every dinar counted from the reception till to the owner's account. In Arabic and English, and it keeps working when the internet drops.",
     tags: ["Clinic management", "Doctor's panel", "Pharmacy & stock", "Laboratory", "Accounting"],
     tagBg: ["tag-butter", "tag-sky", "tag-mint", "tag-lilac", "tag-peach"],
     href: "/en/medical-bear/",
     image: "",
     imageAlt: "",
     slides: [
-      { src: "/assets/bear/dashboard-bear-dark.png",  alt: "Clinic dashboard in dark mode: today's net and pending approvals" },
-      { src: "/assets/bear/dashboard-bear-light.png", alt: "Clinic dashboard in light mode: today's net and pending approvals" },
+      { src: "/assets/bear/screens/dashboard-en-light.png", alt: "Clinic dashboard in light mode: today's profit and pending approvals" },
+      { src: "/assets/bear/screens/dashboard-en.png",  alt: "Clinic dashboard in dark mode: today's profit and pending approvals" },
     ],
     accent: "bg-sky",
   },
@@ -119,6 +127,10 @@ const cases = isAr ? [
     accent: "bg-apricot",
   },
 ];
+
+// Our own product leads the page; the client projects follow as tiles.
+const [product, ...clients] = cases;
+const DEMO_URL = "https://clinic.kaleem.dev/";
 ---
 
 <BaseLayout title={T.title} description={T.description}>
@@ -130,10 +142,39 @@ const cases = isAr ? [
        a dashed "your project next" tile. New case studies are new tiles.
        Idea for later (docs/notes.md): once there are enough projects, the
        hero shows the best one and this gallery holds the rest. ─── -->
+  <!-- ─── THE PRODUCT: one wide window, first on the page ─── -->
+  <section class="work-product">
+    <div class="container">
+      <article class="sk product-card">
+        <span class="case-chrome" data-sky aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="product-grid">
+          <div class="product-text">
+            <span class="product-eyebrow">{T.productEyebrow}</span>
+            <h2>{product.title}</h2>
+            <p>{product.summary}</p>
+            <span class="case-tags">
+              {product.tags.map((t, i) => (
+                <span class={`k-tag ${product.tagBg[i]}`}>{t}</span>
+              ))}
+            </span>
+            <div class="product-actions">
+              <a class="skb skb-butter" href={product.href}>{T.productCta}</a>
+              <a class="fbtn fbtn-paper" href={DEMO_URL} target="_blank" rel="noopener">{T.productDemo} <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <a class="product-shot" href={product.href} aria-label={T.productCta}>
+            <Slides images={product.slides ?? []} class="case-slides" imgClass="case-slide-img" sizes="(min-width: 900px) 50vw, 100vw" loading="eager" />
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <section class="work-list">
     <div class="container">
+      <h2 class="clients-head">{T.clientsHead}</h2>
       <div class="cases-grid">
-        {cases.map((c) => {
+        {clients.map((c) => {
           // A project without its own page yet is a plain tile, not a link.
           const Tile = c.href ? "a" : "div";
           return (
@@ -179,7 +220,23 @@ const cases = isAr ? [
     padding: 0 var(--k-gutter-desktop);
   }
 
-  .work-list { padding: 72px 0 96px; }
+  .work-list { padding: 64px 0 96px; }
+  .clients-head { margin: 0 0 32px; font-size: clamp(28px, 3vw, 38px); }
+
+  /* The product: a wide window, the story beside its screen. */
+  .work-product { padding: 72px 0 0; }
+  .product-card { padding: 0; overflow: hidden; background: var(--k-paper); }
+  .product-card > :global(*) { margin: 0; }
+  .product-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: stretch; }
+  .product-text { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 44px 44px 44px; justify-content: center; }
+  .product-eyebrow { font-family: var(--k-font-mono); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-ink-muted); }
+  :global(html[dir="rtl"]) .product-eyebrow { font-family: var(--k-font-sans); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+  .product-text h2 { margin: 0; font-size: clamp(38px, 4.4vw, 60px); line-height: 1.05; }
+  .product-text p { margin: 0; font-size: 17px; line-height: 1.65; }
+  .product-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; }
+  .product-shot { position: relative; display: block; min-height: 460px; border-inline-start: 2px solid var(--k-ink); }
+  .product-shot :global(.case-slides) { position: absolute; inset: 0; display: block; }
+  .product-shot :global(.case-slide-img) { object-position: top center; }
 
   .cases-grid {
     display: grid;
@@ -300,11 +357,15 @@ const cases = isAr ? [
   .case-next:hover .next-link { text-decoration-color: var(--k-sky); }
 
   @media (max-width: 900px) {
+    .product-grid { grid-template-columns: minmax(0, 1fr); }
+    .product-shot { min-height: 0; aspect-ratio: 5 / 4; border-inline-start: 0; border-top: 2px solid var(--k-ink); }
+    .product-text { padding: 28px 24px 30px; }
     .cases-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   }
   @media (max-width: 672px) {
     .container { padding: 0 var(--k-gutter-mobile); }
     .work-list { padding: 40px 0 64px; }
+    .work-product { padding: 40px 0 0; }
     .case-body { padding: 20px; }
     .case-next { padding: 32px 20px; }
   }
