@@ -3,7 +3,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import WindowWidget from "../../components/WindowWidget.astro";
 import PhoneFrame from "../../components/PhoneFrame.astro";
 import Image from "../../components/Image.astro";
-import { currentLocale } from "../../lib/i18n";
+import { currentLocale, localizedHref } from "../../lib/i18n";
 
 export async function getStaticPaths() {
   return [{ params: { locale: "en" } }, { params: { locale: "ar" } }];
@@ -11,6 +11,7 @@ export async function getStaticPaths() {
 
 const locale = currentLocale(Astro);
 const isAr = locale === "ar";
+const L = (href: string) => localizedHref(href, locale);
 
 /* ─── Screenshots ──────────────────────────────────────────────────────
    Put the files in public/assets/deptmaster/ and list them here. Each
@@ -63,39 +64,39 @@ const heroShots = Boolean(HERO_DASH) || PHONE.length > 0;
 
 const T = isAr ? {
   title:       "برنامج المحصل — كليم",
-  description: "كيف بنينا منصة تحصيل ديون مبنية على Rust لشركة خدمات تحتاج إلى تدقيق كامل وصلاحيات دقيقة وتطبيق يعمل بدون إنترنت.",
+  description: "برنامج المحصل منصة لتحصيل الديون بسجل دائم لكل إجراء، وصلاحيات دقيقة، وتطبيق للمحصّل يعمل بلا إشارة.",
 
-  eyebrow:     "دراسة حالة · برمجيات تشغيل",
+  eyebrow:     "منتج · تحصيل الديون",
   h1:          "برنامج المحصل",
   lead:        "منصة لتحصيل الديون لا يستطيع فيها أحد — ولا حتى المسؤولون — تغيير الأرقام بصمت.",
-  sub:         "عشرات المحصّلين الميدانيين، ومحافظ متعددة، وآلاف حسابات العملاء. كل إجراء محفوظ للأبد، وتطبيق جوال يعمل بلا إنترنت، وكود يملكه العميل.",
+  sub:         "مبني لعشرات المحصّلين الميدانيين، ومحافظ متعددة، وآلاف حسابات العملاء. كل إجراء محفوظ للأبد، وتطبيق جوال يعمل بلا إنترنت، وخادم يمكنك أن تملكه.",
   chips:       ["Rust", "Flutter", "بنية الأحداث", "يعمل بلا إنترنت"],
 
   facts: [
     { label: "اختبارات آلية",        value: "230",                    note: "منها 206 سيناريوهات كاملة: عدة أشخاص يسجّلون أحداثاً في الوقت نفسه، إضافة إلى اختبارات الضغط." },
-    { label: "من البداية إلى التشغيل", value: "3 أشهر",                 note: "من أول لقاء معنا حتى صار النظام يدير أعمالهم." },
+    { label: "مدة التشغيل المعتادة", value: "3 أشهر",                 note: "من أول لقاء حتى يدير النظام العمل، كما جرى في أول شركة." },
     { label: "في الميدان",            value: "بلا حاجة إلى إشارة",      note: "يسجّل المحصّلون الدفعات في أي مكان، ويزامن التطبيق حين يعود الاتصال." },
-    { label: "منذ الإطلاق",           value: "لا أخطاء جسيمة مُبلَّغ عنها", note: "بحسب العميل. لم يطلبوا سوى تحسينات في الواجهة، وأجريناها." },
+    { label: "منذ الإطلاق",           value: "لا أخطاء جسيمة مُبلَّغ عنها", note: "بحسب الشركة التي تدير تحصيلها عليه. لم تطلب سوى تحسينات في الواجهة." },
   ],
 
   problemHead: "المشكلة",
   problemLead: "مال يتحرك بسرعة، عبر أيدٍ كثيرة، بلا ذاكرة.",
   problemBody: "المحصّلون يتعاملون مع النقد، وبعضهم يدير الحسابات، وبعضهم يفعل الأمرين معاً. المحافظ مشتركة والموافقات شفهية. وحين يبدو شيء غير صحيح، لا أحد يستطيع الإجابة:",
   problemQ:    "من غيّر هذا، ومتى، ومن أي قيمة؟",
-  askedLabel:  "ما طلبوه منا",
+  askedLabel:  "ما يقدّمه لك برنامج المحصل",
   asks: [
     { t: "سجل دائم",       d: "كل معاملة محفوظة للأبد، ولا يمكن تعديل شيء بعد وقوعه.", bg: "bg-butter", icon: "log" },
     { t: "صلاحيات دقيقة",   d: "يسجّل الفريق لعملائه فقط، ولا يرى حتى محفظة فريق آخر.", bg: "bg-lilac", icon: "key" },
     { t: "يعمل بلا إشارة",  d: "تطبيق ميداني يزامن حين يعود الاتصال.",                  bg: "bg-sky",   icon: "offline" },
-    { t: "ملكية كاملة",     d: "الكود المصدري كاملاً، بلا اشتراكات ولا اعتماد على مزوّد.", bg: "bg-peach", icon: "home" },
+    { t: "تشغّله أنت",      d: "على خادمك إن أردت، ومعه الكود المصدري كاملاً في الترخيص الدائم.", bg: "bg-peach", icon: "home" },
   ],
 
-  discoveryEyebrow: "قبل أن نكتب سطراً واحداً",
-  quote:       "جاؤونا يطلبون سجلات في كل مكان. قلنا لهم: اجعل هيكل البيانات نفسه هو السجل.",
-  foundLabel:  "ما وجدناه · أرصدة فقط (مثال)",
+  discoveryEyebrow: "الفكرة التي يقوم عليها",
+  quote:       "معظم الأنظمة تضيف سجلات حول البيانات. في برنامج المحصل، البيانات نفسها هي السجل.",
+  foundLabel:  "نظام عادي · أرصدة فقط (مثال)",
   foundCols:   ["العميل", "الرصيد"],
   foundNote:   "غيّر رقماً فيختفي القديم. من ومتى ولماذا: مجهول.",
-  builtLabel:  "ما بنيناه · كل إجراء محفوظ (مثال)",
+  builtLabel:  "برنامج المحصل · كل إجراء محفوظ (مثال)",
   builtRows: [
     { when: "الثلاثاء 14:32", who: "المحصّل أ",  amt: "+250,000", client: "#4821" },
     { when: "الثلاثاء 16:05", who: "المالية",    amt: "−500,000", client: "#4821" },
@@ -114,7 +115,7 @@ const T = isAr ? {
   core:        { t: "نواة Rust مشتركة", d: "كل قواعد العمل في ملف مصدر واحد" },
   server:      { t: "الخادم", d: "Axum · Postgres · الكلمة الأخيرة" },
   app:         { t: "تطبيق الجوال", d: "Flutter · SQLite · يعمل بلا إنترنت" },
-  coreText:    "قاعدتا كود تتباعدان؛ قاعدة واحدة لا تستطيع. شكّك العميل في Rust أولاً، فأثبتناه:",
+  coreText:    "قاعدتا كود تتباعدان؛ قاعدة واحدة لا تستطيع. وهي مختبرة بأقسى الطرق:",
   coreTests:   "230 اختباراً، معظمها سيناريوهات كاملة يتصرف فيها عدة أشخاص معاً، إلى جانب اختبارات الضغط.",
 
   dashEyebrow: "في المكتب",
@@ -146,31 +147,31 @@ const T = isAr ? {
   secNote:     "متاحة في بناءاتنا المخصصة.",
   secAria:     "ثلاثة خوادم ببصمات متطابقة لتاريخ الأحداث، مرتبطة ببعضها",
 
-  liveEyebrow: "الإطلاق",
-  liveHead:    "كيف انتقلنا دون أن نعرّض أعمالهم للخطر.",
+  liveEyebrow: "الانتقال",
+  liveHead:    "كيف تنتقل دون أن تعرّض أعمالك للخطر.",
   whyTitle:    "لماذا لا ننتقل مباشرة؟",
-  whyBody:     "الانتقال في يوم واحد رهان: إن تعطّل شيء في اليوم الأول، يتوقف التحصيل. تشغيل النظامين معاً أزال الرهان وجعل يوم الإطلاق يوماً عادياً.",
+  whyBody:     "الانتقال في يوم واحد رهان: إن تعطّل شيء في اليوم الأول، يتوقف التحصيل. تشغيل النظامين معاً يزيل الرهان ويجعل يوم الإطلاق يوماً عادياً.",
   steps: [
-    { t: "انقل البيانات", d: "سكربت ترحيل نسخ كل شيء من قاعدة البيانات القديمة وأعاد تشكيله للنظام الجديد." },
-    { t: "شغّل النظامين معاً", d: "لقرابة أسبوع بقي النظام القديم يعمل إلى جانب الجديد. إن بدا أي شيء خاطئاً (خطأ، أو عدم تطابق، أو حالة لم نرها) يعود الموظفون إليه فوراً ريثما نُصلح." },
-    { t: "أطفئ القديم", d: "لم يحتج أحد إلى العودة. أُوقف النظام القديم، وصار برنامج المحصل يدير العمل." },
+    { t: "انقل البيانات", d: "سكربت ترحيل ينسخ كل شيء من قاعدة بياناتك القديمة ويعيد تشكيله للنظام الجديد." },
+    { t: "شغّل النظامين معاً", d: "لقرابة أسبوع يبقى النظام القديم يعمل إلى جانب الجديد. إن بدا أي شيء خاطئاً (خطأ، أو عدم تطابق، أو حالة لم نرها) يعود الموظفون إليه فوراً ريثما نُصلح." },
+    { t: "أطفئ القديم", d: "حين يتطابق كل رقم يُوقف النظام القديم. في أول شركة انتقلت، لم يحتج أحد إلى العودة." },
   ],
   trackOld:    "النظام القديم",
   trackRetired: "أُوقف",
   trackFallback: "عودة احتياطية عند الحاجة",
   trackNew:    "برنامج المحصل",
-  timelineLabel: "من أول تواصل إلى التسليم",
+  timelineLabel: "من أول اتصال إلى التشغيل · كما جرى في أول شركة",
   timeline: [
     { t: "اليوم الأول",    d: "الاتصال الأول" },
-    { t: "الأسبوع الأول", d: "التدقيق الأول على النظام القائم" },
-    { t: "الشهر الأول",   d: "وصول جزئي للعميل للمراجعة وتبادل الملاحظات" },
+    { t: "الأسبوع الأول", d: "تدقيق نظامك القائم" },
+    { t: "الشهر الأول",   d: "تراجع نسخة عاملة وتعطي ملاحظاتك" },
     { t: "الشهر الثالث",  d: "التسليم الكامل والنشر في الإنتاج" },
   ],
 
-  outEyebrow:  "ما حصل عليه العميل",
-  outHead:     "ستة أشياء لم تكن لديهم من قبل.",
+  outEyebrow:  "ما تحصل عليه",
+  outHead:     "ستة أشياء يمنحها لشركتك.",
   outcomes: [
-    { t: "ملكية كاملة", d: "ملف تنفيذي واحد يعمل على خادمه الخاص. بلا سحابة خارجية، بلا اشتراك، بلا مزوّد.", icon: "home" },
+    { t: "خادمك الخاص", d: "ملف تنفيذي واحد يمكن أن يعمل على خادمك، وبياناتك بين يديك.", icon: "home" },
     { t: "سجل دائم", d: "كل إجراء موثّق بشكل دائم. الأرصدة قابلة للتحقق بإعادة تشغيل التاريخ. النزاعات لها إجابة.", icon: "log" },
     { t: "محافظ متعددة", d: "كل محفظة بفريقها وعملائها وقواعد صلاحياتها — معزولة تماماً.", icon: "wallet" },
     { t: "تطبيق جوال", d: "يعمل بدون إنترنت ويزامن حين يعود الاتصال.", icon: "phone" },
@@ -189,41 +190,104 @@ const T = isAr ? {
   osTitle:     "مفتوح المصدر على GitHub",
   osText:      "النسخة مفتوحة المصدر من هذا النظام: الشيفرة كاملة، اقرأها أو شغّلها بنفسك.",
   licenseLabel: "الرخصة",
+
+  talk:        "اطلب استشارة",
+  seePlans:    "اطّلع على التراخيص",
+  assure:      ["يعمل في شركة مرافق منذ إطلاقه", "ترحيل بياناتك يتولاه فريقنا", "على خادمك أو خادم نديره لك"],
+
+  priceEyebrow: "الترخيص",
+  priceHead:    "ترخيص لكل شركة، وتشغيل يتولاه فريقنا.",
+  priceText:    "كل شركة تبدأ باستشارة. ننظر معك في محافظك وفرقك ونظامك الحالي، ثم ننقل بياناتك ونشغّل النظام الجديد إلى جانب القديم حتى تطمئن.",
+  priceNote:    "الأسعار بالدولار الأمريكي. في الاشتراكات، ما يزيد على حدود الخطة يُحسب منفصلاً. النسخة مفتوحة المصدر للاستخدام الشخصي غير التجاري فقط، واستخدامها داخل شركة يحتاج إلى أحد هذه التراخيص.",
+  planCta:      "اطلب استشارة",
+  plans: [
+    {
+      id: "team", tone: "bg-mint", name: "الفريق", who: "لفريق تحصيل صغير.", price: "$600", per: "سنوياً",
+      points: [
+        "شركة واحدة ومحفظة واحدة",
+        "حتى 10 مستخدمين",
+        "عدد غير محدود من العملاء والمعاملات",
+        "تطبيق المحصّل لهواتف أندرويد، يعمل بلا إنترنت",
+        "لوحة الإدارة وسجل الأحداث الكامل",
+        "على خادم نديره لك، مع نسخ احتياطي يومي",
+        "التحديثات مشمولة",
+        "دعم فني عن بُعد",
+      ],
+    },
+    {
+      id: "business", tone: "bg-butter", name: "الشركة", who: "للشركات ذات الفرق المتعددة.", price: "$1,500", per: "سنوياً",
+      points: [
+        "شركة واحدة وعدد غير محدود من المحافظ",
+        "حتى 50 مستخدماً",
+        "فرق ومجموعات عملاء بصلاحيات كاملة",
+        "على خادم نديره لك أو على خادمك",
+        "ترحيل بياناتك من نظامك القديم",
+        "تذكيرات الاستحقاق وكشوف الحساب عبر SMS وواتساب (أجور الرسائل منفصلة)",
+        "التحديثات مشمولة",
+        "دعم فني بأولوية، عن بُعد وفي مقرّك",
+      ],
+    },
+    {
+      id: "license", tone: "bg-lilac", name: "ترخيص دائم", who: "ادفع مرة واحدة، والنظام على خادمك.", price: "$5,000", per: "دفعة واحدة", featured: true,
+      points: [
+        "شركة واحدة، بلا رسوم سنوية",
+        "عدد غير محدود من المستخدمين والمحافظ",
+        "يعمل على خادمك الخاص، وبياناتك عندك",
+        "الكود المصدري كاملاً، لاستخدام شركتك",
+        "ترحيل البيانات وتشغيل النظامين معاً عند الإطلاق",
+        "تدريب موظفيك في مقرّك",
+        "التحديثات والدعم بعد السنة الأولى بعقد منفصل",
+        "الخوادم التي تتحقق من بعضها: بناء مخصص بسعر منفصل",
+      ],
+    },
+  ],
+
+  faqEyebrow: "أسئلة شائعة",
+  faqHead:    "ما يُسأل قبل القرار.",
+  faq: [
+    { q: "هل يستطيع أحد تعديل دفعة بعد تسجيلها؟", a: "لا. كل إجراء يُحفظ حدثاً دائماً، والتصحيح حدث جديد يظهر في السجل باسم صاحبه ووقته. حتى المسؤولون لا يستطيعون تغيير رقم بصمت." },
+    { q: "ماذا لو انقطع الإنترنت عن المحصّل؟", a: "يواصل عمله. تُحفظ الدفعات على الهاتف وتُزامن مع الخادم لحظة عودة الاتصال." },
+    { q: "وماذا عن بياناتنا في النظام الحالي؟", a: "ننقلها بسكربت ترحيل، ثم يعمل النظامان جنباً إلى جنب حتى تتأكد من أن كل رقم مطابق. بعدها يُوقف القديم." },
+    { q: "الكود منشور على GitHub، فلماذا الترخيص؟", a: "النسخة المنشورة للاستخدام الشخصي غير التجاري. استخدام النظام داخل شركة يحتاج إلى ترخيص تجاري، وهو ما تشمله هذه الخطط مع الإعداد والترحيل والدعم." },
+    { q: "كيف نبدأ؟", a: "اطلب استشارة. ندقّق نظامك الحالي معك، ونتفق على المحافظ والفرق والصلاحيات، ثم يتولى فريقنا الإعداد والترحيل." },
+  ],
+  endHead:    "أرقام لا يستطيع أحد تغييرها بصمت.",
+  endText:    "أخبرنا عن فرق التحصيل لديك ونظامك الحالي، ونريك كيف يعمل برنامج المحصل على بياناتك.",
 } : {
   title:       "Deptmaster — Kaleem",
-  description: "How we built a Rust-based debt-collection platform for a utility company that needed full auditability, fine-grained permissions, and offline-capable mobile.",
+  description: "Deptmaster is a debt-collection platform with a permanent record of every action, fine-grained permissions and a collector's app that works with no signal.",
 
-  eyebrow:     "Case study · Operations software",
+  eyebrow:     "Product · Debt collection",
   h1:          "Deptmaster",
   lead:        "A debt-collection platform where no one — not even the administrators — can quietly change the numbers.",
-  sub:         "Dozens of field collectors, multiple wallets, thousands of client accounts. Every action recorded for good, a mobile app that works with no signal, and code the client owns.",
+  sub:         "Built for dozens of field collectors, multiple wallets and thousands of client accounts. Every action recorded for good, a mobile app that works with no signal, and a server you can own.",
   chips:       ["Rust", "Flutter", "Event sourcing", "Offline mobile"],
 
   facts: [
     { label: "Automated tests",   value: "230",                    note: "206 are full scenarios: several people posting events at once, plus stress tests." },
-    { label: "Built and live in", value: "3 months",               note: "From our first meeting to the system running their business." },
+    { label: "Typical rollout",   value: "3 months",               note: "From the first meeting to the system running the business, as at the first company." },
     { label: "In the field",      value: "No signal needed",       note: "Collectors post payments anywhere; the app syncs when it's back online." },
-    { label: "Since go-live",     value: "No major bugs reported", note: "By the client. They've asked only for interface tweaks, which we made." },
+    { label: "Since go-live",     value: "No major bugs reported", note: "By the company that runs its collections on it. They've asked only for interface tweaks." },
   ],
 
   problemHead: "The problem",
   problemLead: "Money moving fast, through many hands, with no memory.",
-  problemBody: "Collectors handled cash; some managed accounts; some did both. Wallets were shared, approvals were verbal. When something looked off, nobody could answer:",
+  problemBody: "Collectors handle cash; some manage accounts; some do both. Wallets are shared, approvals are verbal. When something looks off, nobody can answer:",
   problemQ:    "who changed that, when, and from what?",
-  askedLabel:  "What they asked us for",
+  askedLabel:  "What Deptmaster gives you",
   asks: [
     { t: "A permanent history",       d: "Every transaction, kept for good. Nothing editable after the fact.",           bg: "bg-butter", icon: "log" },
     { t: "Fine-grained permissions",  d: "A team posts for its own clients and can't even see another team's wallet.",  bg: "bg-lilac",  icon: "key" },
     { t: "Works with no signal",      d: "A mobile app for the field that syncs when it reconnects.",                    bg: "bg-sky",    icon: "offline" },
-    { t: "Owned outright",            d: "Full source code. No SaaS, no vendor to depend on.",                           bg: "bg-peach",  icon: "home" },
+    { t: "Yours to run",              d: "On your own server if you want it, with the full source code under the owned licence.",                           bg: "bg-peach",  icon: "home" },
   ],
 
-  discoveryEyebrow: "Before we wrote a line of code",
-  quote:       "They came in asking for logs everywhere. We told them: make the data structure the log.",
-  foundLabel:  "What we found · balances only (example)",
+  discoveryEyebrow: "The idea behind it",
+  quote:       "Most systems add logs around the data. In Deptmaster, the data is the log.",
+  foundLabel:  "An ordinary system · balances only (example)",
   foundCols:   ["Client", "Balance"],
   foundNote:   "Change a number and the old one is gone. Who, when, why: unknown.",
-  builtLabel:  "What we built · every action, kept (example)",
+  builtLabel:  "Deptmaster · every action, kept (example)",
   builtRows: [
     { when: "Tue 14:32", who: "Collector A", amt: "+250,000", client: "#4821" },
     { when: "Tue 16:05", who: "Finance",     amt: "−500,000", client: "#4821" },
@@ -242,7 +306,7 @@ const T = isAr ? {
   core:        { t: "Shared Rust core", d: "every business rule, one source file" },
   server:      { t: "Server", d: "Axum · Postgres · the final word" },
   app:         { t: "Mobile app", d: "Flutter · SQLite · works offline" },
-  coreText:    "Two codebases drift apart; one can't. The client doubted Rust at first, so we proved it:",
+  coreText:    "Two codebases drift apart; one can't. And it is tested the hard way:",
   coreTests:   "230 tests, most of them full scenarios with several people acting at once, plus stress tests.",
 
   dashEyebrow: "In the office",
@@ -274,31 +338,31 @@ const T = isAr ? {
   secNote:     "Available in our custom builds.",
   secAria:     "Three servers with matching history fingerprints, linked to each other",
 
-  liveEyebrow: "Going live",
-  liveHead:    "How we switched without putting their business at risk.",
+  liveEyebrow: "Switching over",
+  liveHead:    "How you switch without putting your business at risk.",
   whyTitle:    "Why not just switch over?",
-  whyBody:     "A one-day switch is a bet: if anything breaks on day one, collections stop. Running both systems took the bet off the table and made launch day a non-event.",
+  whyBody:     "A one-day switch is a bet: if anything breaks on day one, collections stop. Running both systems takes the bet off the table and makes launch day a non-event.",
   steps: [
-    { t: "Move the data", d: "A migration script copied everything out of the old database and reshaped it for the new system." },
-    { t: "Run both, side by side", d: "For almost a week the old system stayed on alongside the new one. If anything looked wrong (a bug, a mismatch, a case we hadn't seen), staff could go straight back to it while we fixed it." },
-    { t: "Switch the old one off", d: "Nobody ever needed to fall back. The old system was retired, and Deptmaster runs the business." },
+    { t: "Move the data", d: "A migration script copies everything out of your old database and reshapes it for the new system." },
+    { t: "Run both, side by side", d: "For about a week the old system stays on alongside the new one. If anything looks wrong (a bug, a mismatch, a case we haven't seen), staff go straight back to it while we fix it." },
+    { t: "Switch the old one off", d: "Once every number matches, the old system is retired. At the first company to switch, nobody ever needed to fall back." },
   ],
   trackOld:    "Old system",
   trackRetired: "retired",
   trackFallback: "fallback, if ever needed",
   trackNew:    "Deptmaster",
-  timelineLabel: "From first contact to delivery",
+  timelineLabel: "From first call to going live · how the first rollout went",
   timeline: [
-    { t: "Day one",     d: "First contact" },
-    { t: "Week one",    d: "Audit of the existing system" },
-    { t: "Month one",   d: "Client reviews a working build" },
+    { t: "Day one",     d: "First call" },
+    { t: "Week one",    d: "Audit of your existing system" },
+    { t: "Month one",   d: "You review a working build" },
     { t: "Month three", d: "Full delivery, in production" },
   ],
 
-  outEyebrow:  "What the client got",
-  outHead:     "Six things they didn't have before.",
+  outEyebrow:  "What you get",
+  outHead:     "Six things it gives your company.",
   outcomes: [
-    { t: "Full ownership", d: "One binary on their own server. No cloud, no subscription, no vendor.", icon: "home" },
+    { t: "Your own server", d: "One binary that can run on your own server, with your data in your hands.", icon: "home" },
     { t: "Permanent record", d: "Every action recorded for good. Disputes have an answer: replay the history.", icon: "log" },
     { t: "Multiple wallets", d: "Each with its own teams, contacts and rules, fully isolated.", icon: "wallet" },
     { t: "Offline mobile app", d: "Queues work and syncs when reconnected.", icon: "phone" },
@@ -317,7 +381,86 @@ const T = isAr ? {
   osTitle:     "Open source on GitHub",
   osText:      "The open version of this system: the full code, to read or run yourself.",
   licenseLabel: "License",
+
+  talk:        "Request a consultation",
+  seePlans:    "See licensing",
+  assure:      ["Running a utility company's collections since launch", "Your data moved by our team", "On your server or one we manage"],
+
+  priceEyebrow: "Licensing",
+  priceHead:    "Licensed per company, launched by our team.",
+  priceText:    "Every company starts with a consultation. We look at your wallets, teams and current system with you, then move your data and run the new system beside the old one until you trust it.",
+  priceNote:    "Prices are in US dollars. On subscriptions, usage beyond a plan's limits is billed separately. The open-source version is for personal, non-commercial use only; using it inside a company needs one of these licences.",
+  planCta:      "Request a consultation",
+  plans: [
+    {
+      id: "team", tone: "bg-mint", name: "Team", who: "For a small collection team.", price: "$600", per: "per year",
+      points: [
+        "One company, one wallet",
+        "Up to 10 users",
+        "Unlimited clients and transactions",
+        "The collector's app for Android phones, working offline",
+        "The admin panel and the full events log",
+        "On a server we manage, backed up daily",
+        "Updates included",
+        "Online support",
+      ],
+    },
+    {
+      id: "business", tone: "bg-butter", name: "Business", who: "For companies with several teams.", price: "$1,500", per: "per year",
+      points: [
+        "One company, unlimited wallets",
+        "Up to 50 users",
+        "Teams and client groups with full permissions",
+        "On a server we manage, or on your own",
+        "Your data moved from your old system",
+        "Due-date reminders and SMS and WhatsApp statements (message fees billed separately)",
+        "Updates included",
+        "Priority support, online and on site",
+      ],
+    },
+    {
+      id: "license", tone: "bg-lilac", name: "Owned licence", who: "Pay once, and run it on your own server.", price: "$5,000", per: "one-time", featured: true,
+      points: [
+        "One company, with no yearly fee",
+        "Unlimited users and wallets",
+        "Runs on your own server; your data stays with you",
+        "The full source code, for your company's own use",
+        "Data migration and a side-by-side launch",
+        "Training for your staff, on site",
+        "Updates and support after the first year by separate contract",
+        "Servers that check each other: a custom build, quoted separately",
+      ],
+    },
+  ],
+
+  faqEyebrow: "Common questions",
+  faqHead:    "What companies ask before deciding.",
+  faq: [
+    { q: "Can anyone edit a payment after it is posted?", a: "No. Every action is kept as a permanent event, and a correction is a new event that shows in the log with who made it and when. Not even administrators can quietly change a number." },
+    { q: "What if a collector has no internet?", a: "They keep working. Payments are saved on the phone and sync with the server the moment it reconnects." },
+    { q: "What about the data in our current system?", a: "We move it with a migration script, then both systems run side by side until you have checked that every number matches. Only then is the old one retired." },
+    { q: "The code is on GitHub. Why a licence?", a: "The published version is for personal, non-commercial use. Using the system inside a company needs a commercial licence, which these plans include along with setup, migration and support." },
+    { q: "How do we start?", a: "Request a consultation. We audit your current system with you, agree the wallets, teams and permissions, then our team handles setup and migration." },
+  ],
+  endHead:    "Numbers nobody can quietly change.",
+  endText:    "Tell us about your collection teams and your current system, and we'll show you how Deptmaster would run on your data.",
 };
+
+// The page as screens: each one a stop on the side menu.
+const NAV: { id: string; en: string; ar: string }[] = [
+  { id: "problem",     en: "The problem",    ar: "المشكلة" },
+  { id: "idea",        en: "The idea",       ar: "الفكرة" },
+  { id: "how",         en: "How it works",   ar: "كيف يعمل" },
+  { id: "dashboard",   en: "The dashboard",  ar: "لوحة التحكم" },
+  { id: "app",         en: "The app",        ar: "التطبيق" },
+  { id: "permissions", en: "Permissions",    ar: "الصلاحيات" },
+  { id: "security",    en: "Security",       ar: "الأمان" },
+  { id: "switch",      en: "Switching over", ar: "الانتقال" },
+  { id: "get",         en: "What you get",   ar: "ما تحصل عليه" },
+  { id: "pricing",     en: "Licensing",      ar: "الترخيص" },
+  { id: "questions",   en: "Questions",      ar: "أسئلة" },
+];
+const NAV_LABEL = isAr ? "أقسام الصفحة" : "Page sections";
 
 const REPO_URL = "https://github.com/dark-cli/deptmaster";
 // As in the repo's LICENSE file (free for non-commercial use; commercial
@@ -336,17 +479,26 @@ const ICONS: Record<string, string> = {
 };
 ---
 
-<BaseLayout title={T.title} description={T.description}>
+<BaseLayout title={T.title} description={T.description} footerCta={{
+  headline: T.endHead,
+  text: T.endText,
+  primary: { label: T.talk, href: L("/contact/") },
+  secondary: { label: T.seePlans, href: "#pricing" },
+}}>
 
   <!-- ─── HERO + FACTS: one mint block; the facts are the hero's summary ─── -->
-  <section class="dm-hero bg-mint dust">
+  <section class="dm-hero bg-mint dust" data-screen>
     <div class:list={["container", "dm-hero-grid", { "has-stage": heroShots }]}>
       <div class="dm-hero-text">
         <span class="eyebrow">{T.eyebrow}</span>
         <h1>{T.h1}</h1>
         <p class="dm-lead">{T.lead}</p>
         <p class="dm-sub">{T.sub}</p>
-        <div class="chips">{T.chips.map((c) => <span class="chip">{c}</span>)}</div>
+        <div class="dm-actions">
+          <a class="skb skb-butter" href={L("/contact/")}>{T.talk}</a>
+          <a class="fbtn fbtn-paper" href="#pricing">{T.seePlans}</a>
+        </div>
+        <ul class="dm-assure">{T.assure.map((a) => <li>{a}</li>)}</ul>
       </div>
       {heroShots && (
         <div class="dm-stage">
@@ -372,7 +524,7 @@ const ICONS: Record<string, string> = {
   </dl>
 
   <!-- ─── THE PROBLEM ─── -->
-  <section class="dm-sec bg-paper-2 dust">
+  <section class="dm-sec dm-screen bg-paper-2 dust" id="problem" data-screen>
     <div class="container dm-problem">
       <div class="dm-problem-text">
         <h2 class="big-h2">{T.problemHead}</h2>
@@ -395,7 +547,7 @@ const ICONS: Record<string, string> = {
   </section>
 
   <!-- ─── DISCOVERY: the quote, and what it means for the data ─── -->
-  <section class="dm-sec board dm-dark" data-sky>
+  <section class="dm-sec dm-screen board dm-dark" data-sky id="idea" data-screen>
     <div class="container">
       <span class="eyebrow">{T.discoveryEyebrow}</span>
       <blockquote class="dm-quote">“{T.quote}”</blockquote>
@@ -424,7 +576,7 @@ const ICONS: Record<string, string> = {
   </section>
 
   <!-- ─── HOW IT WORKS: two small diagrams ─── -->
-  <section class="dm-sec">
+  <section class="dm-sec dm-screen" id="how" data-screen>
     <div class="container">
       <span class="eyebrow">{T.howEyebrow}</span>
       <h2 class="sec-h2">{T.howHead}</h2>
@@ -457,15 +609,16 @@ const ICONS: Record<string, string> = {
 
   <!-- ─── THE DASHBOARD (shown once screenshots are listed above) ─── -->
   {DASHBOARD.length > 0 && (
-    <section class="dm-sec bg-paper-2 dust">
-      <div class="container">
-        <div class="sec-head-row">
-          <div><span class="eyebrow">{T.dashEyebrow}</span><h2 class="sec-h2">{T.dashHead}</h2></div>
+    <section class="dm-sec dm-screen bg-paper-2 dust" id="dashboard" data-screen>
+      <div class="container dash-grid">
+        <div class="dash-text">
+          <span class="eyebrow">{T.dashEyebrow}</span>
+          <h2 class="sec-h2">{T.dashHead}</h2>
           <p>{T.dashText}</p>
+          {DASHBOARD[0].caption && <p class="muted">{tx(DASHBOARD[0].caption)}</p>}
         </div>
         <figure class="shot-main">
-          <WindowWidget src={DASHBOARD[0].src} alt={tx(DASHBOARD[0].alt)} chromeColor="sky-shader" sizes="(min-width: 1280px) 1120px, 100vw" />
-          {DASHBOARD[0].caption && <figcaption>{tx(DASHBOARD[0].caption)}</figcaption>}
+          <WindowWidget src={DASHBOARD[0].src} alt={tx(DASHBOARD[0].alt)} chromeColor="sky-shader" sizes="(min-width: 900px) 620px, 100vw" />
         </figure>
         {DASHBOARD.length > 1 && (
           <div class="shot-grid">
@@ -483,7 +636,7 @@ const ICONS: Record<string, string> = {
 
   <!-- ─── IN THE FIELD (shown once phone screenshots are listed above) ─── -->
   {PHONE.length > 0 && (
-    <section class="dm-sec bg-sky dust">
+    <section class="dm-sec dm-screen bg-sky dust" id="app" data-screen>
       <div class="container field-layout">
         <div class="field-text">
           <span class="eyebrow">{T.fieldEyebrow}</span>
@@ -539,7 +692,7 @@ const ICONS: Record<string, string> = {
   )}
 
   <!-- ─── PERMISSIONS: the four layers as nested boxes ─── -->
-  <section class="dm-sec">
+  <section class="dm-sec dm-screen" id="permissions" data-screen>
     <div class="container perm-grid">
       <figure class="nest">
         <div class="sk nest-box bg-lilac">
@@ -570,7 +723,7 @@ const ICONS: Record<string, string> = {
   </section>
 
   <!-- ─── SECURITY: servers that check each other ─── -->
-  <section class="dm-sec board dm-dark" data-sky>
+  <section class="dm-sec dm-screen board dm-dark" data-sky id="security" data-screen>
     <div class="container sec-grid">
       <div>
         <span class="eyebrow">{T.secEyebrow}</span>
@@ -593,7 +746,7 @@ const ICONS: Record<string, string> = {
   </section>
 
   <!-- ─── GOING LIVE: what happened, step by step, and why; then delivery ─── -->
-  <section class="dm-sec">
+  <section class="dm-sec dm-screen" id="switch" data-screen>
     <div class="container">
       <div class="live-head">
         <div><span class="eyebrow">{T.liveEyebrow}</span><h2 class="sec-h2">{T.liveHead}</h2></div>
@@ -613,17 +766,11 @@ const ICONS: Record<string, string> = {
         </div>
         <div class="track track-new"><span>{T.trackNew}</span></div>
       </div>
-      <span class="eyebrow timeline-label">{T.timelineLabel}</span>
-      <ol class="timeline">
-        {T.timeline.map((t, i) => (
-          <li><span class:list={["dot", `dot-${i}`]}></span><b>{t.t}</b><span>{t.d}</span></li>
-        ))}
-      </ol>
     </div>
   </section>
 
   <!-- ─── WHAT THE CLIENT GOT ─── -->
-  <section class="dm-sec bg-paper-2 dust">
+  <section class="dm-sec dm-screen bg-paper-2 dust" id="get" data-screen>
     <div class="container">
       <span class="eyebrow">{T.outEyebrow}</span>
       <h2 class="sec-h2">{T.outHead}</h2>
@@ -638,7 +785,50 @@ const ICONS: Record<string, string> = {
     </div>
   </section>
 
-  <!-- ─── FOR DEVELOPERS (the footer below is the call to action) ─── -->
+  <!-- ─── LICENSING ─── -->
+  <section class="dm-sec" id="pricing" data-screen>
+    <div class="container">
+      <span class="eyebrow">{T.priceEyebrow}</span>
+      <h2 class="sec-h2">{T.priceHead}</h2>
+      <p class="sec-text">{T.priceText}</p>
+      <div class="plans">
+        {[...T.plans].reverse().map((p) => (
+          <article class:list={["plan", { featured: p.featured }]}>
+            <header class={`plan-head ${p.tone}`}>
+              <h3>{p.name}</h3>
+              <p>{p.who}</p>
+            </header>
+            <div class="plan-body">
+              <p class="plan-price"><span class="plan-n" dir="ltr">{p.price}</span><span class="plan-per">{p.per}</span></p>
+              <ul class="points">{p.points.map((pt) => <li>{pt}</li>)}</ul>
+              <a class:list={["plan-cta", p.featured ? "skb skb-butter" : "fbtn fbtn-paper"]} href={L("/contact/")}>{T.planCta}</a>
+            </div>
+          </article>
+        ))}
+      </div>
+      <p class="plan-note">{T.priceNote}</p>
+    </div>
+  </section>
+
+  <!-- ─── QUESTIONS ─── -->
+  <section class="dm-sec dm-screen bg-paper-2 dust" id="questions" data-screen>
+    <div class="container faq-wrap">
+      <div class="faq-head">
+        <span class="eyebrow">{T.faqEyebrow}</span>
+        <h2 class="sec-h2">{T.faqHead}</h2>
+      </div>
+      <div class="faq">
+        {T.faq.map((f) => (
+          <details>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FOR DEVELOPERS ─── -->
   <section class="dm-sec dm-dev">
     <div class="container dev-grid">
       <div>
@@ -652,7 +842,106 @@ const ICONS: Record<string, string> = {
     </div>
   </section>
 
+  <!-- The side menu: one dot per screen (wide screens); a progress line on small ones. -->
+  <nav class="dm-dots" aria-label={NAV_LABEL} data-dm-dots>
+    {NAV.map((n) => (
+      <a href={`#${n.id}`} data-dot={n.id}><span class="dm-dot-lbl">{isAr ? n.ar : n.en}</span><span class="dm-dot" aria-hidden="true"></span></a>
+    ))}
+  </nav>
+  <span class="dm-progress" aria-hidden="true" data-dm-progress></span>
+
 </BaseLayout>
+
+<script is:inline>
+  // The page piece by piece: each screen's parts rise into place as it is
+  // reached (never for reduced motion, and nothing is hidden without this
+  // script), the side menu marks the screen in view, and a line at the
+  // bottom of small screens shows how far down the page you are.
+  (function () {
+    var ios = [], onScroll = null;
+    var GROUPS = ".ask-grid, .plans, .outcomes, .steps, .how-grid, .data-compare, .faq, .dm-hero-text";
+    function clean() {
+      ios.forEach(function (o) { o.disconnect(); }); ios = [];
+      if (onScroll) { window.removeEventListener("scroll", onScroll); onScroll = null; }
+    }
+    function init() {
+      clean();
+      var screens = document.querySelectorAll("[data-screen]");
+      if (!screens.length || !("IntersectionObserver" in window)) return;
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reduce) {
+        var io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            e.target.classList.add("dm-in");
+            io.unobserve(e.target);
+          });
+        }, { rootMargin: "0px 0px -10% 0px", threshold: 0.05 });
+        ios.push(io);
+        var hide = function (el, n) {
+          if (el.classList.contains("dm-in")) return;
+          el.classList.add("dm-rv");
+          el.style.transitionDelay = Math.min(n, 6) * 90 + "ms";
+          io.observe(el);
+        };
+        var walk = function (el, n) {
+          if (getComputedStyle(el).display === "contents") { [].forEach.call(el.children, walk); return; }
+          var g = el.matches(GROUPS) ? el : el.querySelector(GROUPS);
+          if (g) { [].forEach.call(g.children, hide); return; }
+          hide(el, n);
+        };
+        screens.forEach(function (sc) {
+          var c = sc.querySelector(":scope > .container");
+          if (c) [].forEach.call(c.children, walk);
+        });
+      }
+      var dots = document.querySelectorAll("[data-dot]");
+      if (dots.length) {
+        var spy = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            dots.forEach(function (d) {
+              var on = d.getAttribute("data-dot") === e.target.id;
+              d.classList.toggle("on", on);
+              if (on) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
+            });
+          });
+        }, { rootMargin: "-45% 0px -45% 0px" });
+        ios.push(spy);
+        dots.forEach(function (d) { var t = document.getElementById(d.getAttribute("data-dot")); if (t) spy.observe(t); });
+        // Before the first stop (the hero) no dot is lit.
+        var top = new IntersectionObserver(function (es) {
+          if (es[0].isIntersecting) dots.forEach(function (d) { d.classList.remove("on"); d.removeAttribute("aria-current"); });
+        }, { rootMargin: "-45% 0px -45% 0px" });
+        ios.push(top);
+        top.observe(screens[0]);
+      }
+      var bar = document.querySelector("[data-dm-progress]");
+      if (bar) {
+        var tick = false;
+        onScroll = function () {
+          if (tick) return; tick = true;
+          requestAnimationFrame(function () {
+            tick = false;
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ")";
+          });
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+      }
+    }
+    document.addEventListener("astro:page-load", init);
+    document.addEventListener("astro:before-swap", clean);
+    init();
+  })();
+</script>
+
+<style is:global>
+  /* Set by the script above on the parts of each screen. */
+  .dm-rv { opacity: 0; transform: translateY(26px); transition: opacity 620ms ease, transform 620ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .dm-rv.dm-in { opacity: 1; transform: none; }
+</style>
 
 <script is:inline>
   // The collector's app: cross-fade the phone's screens, keep the notes
@@ -827,13 +1116,13 @@ const ICONS: Record<string, string> = {
   .how-fig { margin: 0; padding: 32px; background: var(--k-paper); display: flex; flex-direction: column; gap: 22px; }
   .how-fig figcaption { font-size: 20px; font-weight: 700; }
   .how-fig p { margin: 0; font-size: 16px; line-height: 1.6; }
-  .ev-flow { display: grid; grid-template-columns: minmax(0, 1fr) 60px minmax(0, 170px); align-items: center; }
+  .ev-flow { display: grid; grid-template-columns: minmax(0, 1fr) 60px max-content; align-items: center; }
   .ev-list { display: flex; flex-direction: column; gap: 8px; }
   .ev-item { padding: 8px 12px; border: 2px solid var(--k-ink); border-radius: 6px; background: #fff; font-family: var(--k-font-mono); font-size: 13px; }
   :global(html[dir="rtl"]) .ev-arrow { transform: scaleX(-1); }
-  .ev-balance { padding: 16px; display: flex; flex-direction: column; gap: 4px; text-align: center; }
+  .ev-balance { padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; text-align: center; }
   .ev-balance .eyebrow { font-size: 11px; }
-  .ev-balance b { font-family: var(--k-font-serif); font-size: 28px; }
+  .ev-balance b { font-family: var(--k-font-serif); font-size: clamp(22px, 2vw, 28px); white-space: nowrap; }
   .ev-balance span:last-child { font-size: 12px; }
   .core-flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
   .core-box { grid-column: 1 / 3; justify-self: center; padding: 14px 22px; text-align: center; display: flex; flex-direction: column; }
@@ -1017,8 +1306,118 @@ const ICONS: Record<string, string> = {
   .os-badge > span:first-child { background: var(--k-board); color: var(--k-chalk); }
   .os-badge > span:last-child { background: var(--k-butter); color: var(--k-ink); }
 
+  /* ─── Hero actions ─── */
+  .dm-actions { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0; }
+  .dm-assure { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .dm-assure li { position: relative; padding-inline-start: 22px; font-size: 14.5px; font-weight: 600; color: #2b3238; }
+  .dm-assure li::before { content: ""; position: absolute; inset-inline-start: 0; top: 0.42em; width: 12px; height: 7px; border-left: 2px solid var(--k-ink); border-bottom: 2px solid var(--k-ink); transform: rotate(-45deg); transform-origin: center; }
+
+  /* ─── Licensing (the Medical Bear page's plan cards) ─── */
+    .sec-text { margin: 16px 0 0; max-width: 660px; font-size: 17px; line-height: 1.65; }
+  .plans { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
+  .plan { display: flex; flex-direction: column; border: 2px solid var(--k-ink); border-radius: var(--k-radius-sketch); background: var(--k-paper); overflow: hidden; }
+  .plan.featured { box-shadow: 6px 6px 0 -2px var(--k-paper), 6px 6px 0 0 var(--k-ink); }
+  .plan-head { padding: 22px 26px 20px; border-bottom: 2px solid var(--k-ink); }
+  .plan-head h3 { margin: 0; font-size: 26px; line-height: 1.2; }
+  .plan-head p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.5; }
+  .plan-body { flex: 1; display: flex; flex-direction: column; gap: 22px; padding: 24px 26px 26px; }
+  .plan-price { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; padding-bottom: 20px; border-bottom: 2px dashed color-mix(in srgb, var(--k-ink) 30%, transparent); }
+  .plan-n { font-family: var(--k-font-serif); font-size: clamp(42px, 4vw, 54px); line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
+  :global(html[dir="rtl"]) .plan-n { font-family: "Newsreader", Georgia, serif; }
+  .plan-per { font-size: 16px; font-weight: 600; color: #4a4a4a; }
+  .points { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .points li { position: relative; padding-inline-start: 30px; font-size: 15.5px; line-height: 1.5; }
+  .points li::before { content: ""; position: absolute; inset-inline-start: 0; top: 0.18em; width: 20px; height: 20px; border: 2px solid var(--k-ink); border-radius: 50%; background: var(--k-mint) url("/assets/icons/check.svg") center / 12px no-repeat; }
+  .plan-cta { margin-top: auto; width: 100%; }
+  .plan-note { margin: 28px 0 0; max-width: 760px; font-size: 14.5px; line-height: 1.6; color: #4a4a4a; }
+
+  /* ─── Questions ─── */
+  .faq-wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 56px; align-items: start; }
+  .faq { border-top: 2px solid var(--k-ink); }
+  .faq details { border-bottom: 2px solid var(--k-ink); }
+  .faq summary { position: relative; padding: 20px 0; padding-inline-end: 44px; font-size: 19px; font-weight: 600; line-height: 1.4; cursor: pointer; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--k-ink); border-radius: 50%; font-size: 18px; line-height: 1; background: var(--k-paper); }
+  .faq details[open] summary::after { content: "–"; background: var(--k-butter); }
+  .faq summary:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+  .faq p { margin: 0 0 22px; max-width: 640px; font-size: 16.5px; line-height: 1.65; color: #2b3238; }
+
+  /* ─── Call to action ─── */
+  .dm-cta { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+  .dm-cta .sec-h2 { margin: 0; }
+  .dm-cta .dm-actions { justify-content: center; }
+  .dm-cta p { margin: 0 0 6px; max-width: 560px; font-size: 17px; line-height: 1.6; color: #2b3238; }
+
+  /* ─── One screen per idea (wide, tall-enough windows) ─── */
+  .dm-sec { scroll-margin-top: 92px; }
+  @media (min-width: 901px) and (min-height: 660px) {
+    .dm-screen { min-height: calc(100svh - 92px); display: flex; align-items: center; padding: 64px 0; }
+    .dm-screen > .container { width: 100%; }
+    .dm-screen-half { min-height: 60svh; }
+    .dm-hero { min-height: calc(100svh - 92px - 190px); display: flex; align-items: center; }
+    .dm-hero > .container { width: 100%; }
+  }
+  /* The dashboard: words beside the window, the window sized to the screen. */
+  .dash-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 64px; align-items: center; }
+  .dash-text p { margin: 18px 0 0; font-size: 17px; line-height: 1.65; }
+  .dash-text .muted { font-size: 15px; }
+  .dash-grid .shot-main { justify-self: center; width: min(100%, calc((100svh - 230px) * 0.86)); min-width: 280px; }
+
+  /* The side menu */
+  .dm-dots {
+    position: fixed;
+    inset-inline-end: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 6px;
+    border: 2px solid var(--k-ink);
+    border-radius: 999px;
+    background: var(--k-paper);
+  }
+  .dm-dots a { position: relative; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--k-ink); text-decoration: none; }
+  .dm-dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--k-ink); background: transparent; transition: transform 200ms ease, background-color 200ms ease; }
+  .dm-dots a.on .dm-dot { background: var(--k-ink); transform: scale(1.35); }
+  .dm-dots a:hover .dm-dot, .dm-dots a:focus-visible .dm-dot { background: var(--k-butter); }
+  .dm-dot-lbl {
+    position: absolute;
+    inset-inline-end: 30px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 4px 10px;
+    border: 2px solid var(--k-ink);
+    border-radius: 999px;
+    background: var(--k-butter);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+  .dm-dots a:hover .dm-dot-lbl, .dm-dots a:focus-visible .dm-dot-lbl { opacity: 1; }
+  @media (min-width: 1100px) { .dm-dots { display: flex; } }
+  .dm-progress {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    height: 4px;
+    background: var(--k-butter);
+    border-top: 1px solid var(--k-ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  :global(html[dir="rtl"]) .dm-progress { transform-origin: right center; }
+  @media (min-width: 1100px) { .dm-progress { display: none; } }
+
   /* ─── Tablet ─── */
   @media (max-width: 1100px) {
+    .plans { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+    .faq-wrap { grid-template-columns: minmax(0, 1fr); gap: 28px; }
     .dm-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 0; }
     .dm-facts > div, .dm-facts > div:first-child, .dm-facts > div:last-child { padding: 24px var(--k-gutter-desktop) 28px; }
     .dm-facts > div:nth-child(odd) { border-inline-start: 0; }
@@ -1030,7 +1429,7 @@ const ICONS: Record<string, string> = {
     .outcomes li:nth-last-child(-n + 2) { border-bottom: 0; }
   }
   @media (max-width: 900px) {
-    .dm-hero-grid.has-stage, .dm-problem, .perm-grid, .sec-grid, .dev-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .dm-hero-grid.has-stage, .dm-problem, .perm-grid, .sec-grid, .dev-grid, .dash-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
     /* Stacked: the window on top, the phone overlapping its lower corner. */
     .dm-stage { min-height: 0; aspect-ratio: 1 / 0.92; }
     .dm-stage-win { width: 82%; }
@@ -1053,24 +1452,69 @@ const ICONS: Record<string, string> = {
     .container { padding: 0 var(--k-gutter-mobile); }
     .dm-sec { padding: 56px 0; }
     .dm-hero { padding: 40px 0 44px; }
-    .dm-facts { grid-template-columns: minmax(0, 1fr); }
-    .dm-facts > div, .dm-facts > div:first-child, .dm-facts > div:last-child { padding: 20px var(--k-gutter-mobile); border-inline-start: 0; }
-    .dm-facts > div + div { border-top: 2px solid var(--k-ink); }
-    .ask-grid { grid-template-columns: minmax(0, 1fr); }
-    .ask { padding: 18px; }
+    .dm-sub { font-size: 16px; line-height: 1.6; }
+    /* The facts: a two-by-two block of label and value; the notes are left to wider screens. */
+    .dm-facts > div, .dm-facts > div:first-child, .dm-facts > div:last-child { padding: 16px var(--k-gutter-mobile) 18px; gap: 6px; }
+    .dm-facts dt { font-size: 11px; }
+    .fact-value { font-size: 22px; }
+    .fact-note { display: none; }
+    /* The four cards: icon beside the words, so all four fit one screen. */
+    .dm-problem { gap: 32px; }
+    .big-h2 { font-size: 40px; }
+    .ask-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .ask { padding: 16px; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 14px; row-gap: 4px; align-items: start; }
+    .ask .ico { grid-row: 1 / 3; width: 32px; height: 32px; }
+    .ask b { font-size: 17px; }
+    .dm-quote { margin: 14px 0 32px; font-size: 28px; }
     .ev-flow { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .ev-arrow, :global(html[dir="rtl"]) .ev-arrow { justify-self: center; transform: rotate(90deg); }
-    .how-fig { padding: 22px 18px; }
-    .core-flow { grid-template-columns: minmax(0, 1fr); }
-    .core-box { grid-column: auto; justify-self: stretch; }
+    .how-grid { margin-top: 28px; gap: 24px; }
+    .how-fig { padding: 20px 16px; gap: 16px; }
+    .how-fig figcaption { font-size: 18px; }
+    .how-fig p { font-size: 15.5px; }
+    .ev-item { font-size: 14px; }
+    .ev-balance { padding: 12px 16px; }
+    .ev-balance span:last-child { font-size: 13px; }
+    .core-flow { gap: 12px; }
+    .core-box { justify-self: stretch; padding: 12px; }
+    .core-node { padding: 12px 8px; }
+    .steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 6px; align-items: baseline; }
+    .step-n { font-size: 30px; }
+    .steps b { font-size: 18px; }
+    .steps span:last-child { grid-column: 1 / 3; font-size: 15.5px; }
+    .live-head { margin-bottom: 32px; }
+    .perm-list { font-size: 15.5px; }
+    .sec-grid p, .field-text p, .dash-text p, .sec-text { font-size: 16px; }
+    /* The plans: one card at a time, swiped sideways, the next one peeking in. */
+    .plans {
+      max-width: none;
+      margin: 28px calc(-1 * var(--k-gutter-mobile)) 0;
+      padding: 4px var(--k-gutter-mobile) 14px;
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--k-gutter-mobile);
+      scrollbar-width: none;
+    }
+    .plans::-webkit-scrollbar { display: none; }
+    .plan { flex: 0 0 86%; scroll-snap-align: start; }
+    .plan-n { font-size: 40px; }
+    .plan-body { gap: 18px; padding-block: 18px 20px; }
+    .plan .points li { font-size: 15px; }
+    .plan-note { margin-top: 14px; font-size: 14px; }
     .data-event { grid-template-columns: minmax(0, 1fr) auto; }
     .data-event span:last-child { display: none; }
     .nest-box { padding: 16px; }
     .nest-inner { padding: 14px; }
     .outcomes { grid-template-columns: minmax(0, 1fr); }
-    .outcomes li, .outcomes li:nth-child(n), .outcomes li:nth-child(even) { padding: 20px 0; border-bottom: 2px solid var(--k-ink); }
+    .outcomes { margin-top: 24px; }
+    .outcomes li, .outcomes li:nth-child(n), .outcomes li:nth-child(even) { padding: 16px 0; border-bottom: 2px solid var(--k-ink); }
     .outcomes li:last-child { border-bottom: 0; }
     .timeline { grid-template-columns: minmax(0, 1fr); }
     .app-phone :global(.app-frame) { max-width: 260px; }
+    .faq summary { font-size: 17px; }
+    .plan-head, .plan-body { padding-inline: 20px; }
+    .dm-actions > a { flex: 1 1 100%; }
   }
 </style>

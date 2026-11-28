@@ -625,7 +625,7 @@ const S = isAr ? {
     { q: "كيف نبدأ؟", a: "اطلب استشارة. ندرس معك حجم عيادتك وأقسامها، ثم يعدّ فريقنا خدماتك وأسعارك وحسابات موظفيك وسجلاتك." },
   ],
   endHead: "ضع عيادتك على نظام بُني لها.",
-  endText: "أخبرنا عن عيادتك. نريك كيف تعمل على الدب الطبي، وما الذي يتطلبه إعدادها.",
+  endText: "افتح النسخة الحيّة وتجوّل في عيادة نموذجية كاملة. وحين تكون جاهزاً، نُعدّ نظام عيادتك معك.",
 } : {
   lead:  "The system a clinic runs on: every patient followed, every dinar counted, every department on one screen.",
   sub:   "Reception, doctors, the lab, the pharmacy and the accounts work in one system, in Arabic and English. It keeps working when the internet drops.",
@@ -681,14 +681,30 @@ const S = isAr ? {
     { q: "How do we start?", a: "Request a consultation. We look at your clinic's size and departments with you, then our team sets up your services, prices, staff accounts and records." },
   ],
   endHead: "Put your clinic on a system built for it.",
-  endText: "Tell us about your clinic. We'll show you how it would run on The Medical Bear, and what setting it up involves.",
+  endText: "Open the live demo and walk through a full sample clinic. When you're ready, we set yours up with you.",
 };
+// The page as screens: each one a stop on the side menu.
+const STOPS: { id: string; en: string; ar: string }[] = [
+  { id: "why",       en: "Why",                 ar: "لماذا" },
+  { id: "system",    en: "The system",          ar: "النظام" },
+  { id: "day",       en: "A day in the clinic", ar: "يوم في العيادة" },
+  { id: "trust",     en: "Built on",            ar: "الأساس" },
+  { id: "demo",      en: "See it",              ar: "شاهده" },
+  { id: "pricing",   en: "Licensing",           ar: "الترخيص" },
+  { id: "questions", en: "Questions",           ar: "أسئلة" },
+];
+const STOPS_LABEL = isAr ? "أقسام الصفحة" : "Page sections";
 ---
 
-<BaseLayout title={T.title} description={T.description}>
+<BaseLayout title={T.title} description={T.description} footerCta={{
+  headline: S.endHead,
+  text: S.endText,
+  primary: { label: S.demo, href: DEMO_URL, external: true },
+  secondary: { label: S.talk, href: L("/contact/") },
+}}>
 
   <!-- ─── HERO: the night board, the product in its window ─── -->
-  <section class="mb-hero board mb-dark" data-sky>
+  <section class="mb-hero board mb-dark" data-sky data-screen>
     <div class="container mb-hero-grid">
       <div class="mb-hero-text">
         <span class="eyebrow">{X.eyebrow}</span>
@@ -696,8 +712,8 @@ const S = isAr ? {
         <p class="mb-lead">{S.lead}</p>
         <p class="mb-sub">{S.sub}</p>
         <div class="mb-actions">
-          <a class="skb skb-butter" href={L("/contact/")}>{S.talk}</a>
-          <a class="fbtn fbtn-paper" href={DEMO_URL} target="_blank" rel="noopener">{S.demo}<span class="ext" aria-hidden="true">↗</span></a>
+          <a class="skb skb-butter" href={DEMO_URL} target="_blank" rel="noopener">{S.demo}<span class="ext" aria-hidden="true">↗</span></a>
+          <a class="fbtn fbtn-paper" href={L("/contact/")}>{S.talk}</a>
         </div>
         <ul class="mb-assure">{S.assure.map((a) => <li>{a}</li>)}</ul>
       </div>
@@ -705,18 +721,19 @@ const S = isAr ? {
         <WindowWidget images={[...T.heroSlides].reverse()} slidesLabel={T.heroSlidesLabel} chromeColor="sky-shader" loading="eager" sizes="(min-width: 900px) 55vw, 100vw" />
       </div>
     </div>
+    <!-- The facts sit inside the hero, on the same night sky. -->
+    <dl class="mb-facts">
+      {T.facts.map((f) => (
+        <div>
+          <dt>{f.label}</dt>
+          <dd><span class="fact-value">{f.value}</span><span class="fact-note">{f.note}</span></dd>
+        </div>
+      ))}
+    </dl>
   </section>
-  <dl class="mb-facts board">
-    {T.facts.map((f) => (
-      <div>
-        <dt>{f.label}</dt>
-        <dd><span class="fact-value">{f.value}</span><span class="fact-note">{f.note}</span></dd>
-      </div>
-    ))}
-  </dl>
 
   <!-- ─── WHY: three outcomes, each with its bear ─── -->
-  <section class="mb-sec mb-why">
+  <section class="mb-sec mb-screen mb-why" id="why" data-screen>
     <div class="container">
       <span class="eyebrow">{S.whyEyebrow}</span>
       <h2 class="sec-h2">{S.whyHead}</h2>
@@ -741,13 +758,13 @@ const S = isAr ? {
        These windows use the plain chrome, not "sky-shader": each starry
        element is its own WebGL context, and past the browser's limit (~16)
        the oldest ones (the header, the hero) go blank. -->
-  <section class="mb-sec mb-tour-sec bg-paper-2 dust" id="system">
+  <section class="mb-sec mb-tour-sec bg-paper-2 dust" id="system" data-screen>
     <div class="container tour-head">
       <span class="eyebrow">{X.tourEyebrow}</span>
       <h2 class="sec-h2">{X.tourHead}</h2>
       <p class="sec-text">{X.tourText}</p>
     </div>
-    <div class="tour-wrap">
+    <div class="tour-wrap" data-rv>
       <div class="tour" data-tour>
         {/* The card is the virtual desktop's window, so the window bar
             belongs to it; the screens inside are shown bare. */}
@@ -823,7 +840,7 @@ const S = isAr ? {
   </section>
 
   <!-- ─── A DAY IN THE CLINIC ─── -->
-  <section class="mb-sec board mb-dark" data-sky>
+  <section class="mb-sec mb-screen board mb-dark" data-sky id="day" data-screen>
     <div class="container">
       <span class="eyebrow">{T.flowEyebrow}</span>
       <h2 class="sec-h2">{T.flowHead}</h2>
@@ -836,7 +853,7 @@ const S = isAr ? {
   </section>
 
   <!-- ─── TRUST: what it is built on ─── -->
-  <section class="mb-sec">
+  <section class="mb-sec mb-screen" id="trust" data-screen>
     <div class="container">
       <span class="eyebrow">{S.trustEyebrow}</span>
       <h2 class="sec-h2">{S.trustHead}</h2>
@@ -854,7 +871,7 @@ const S = isAr ? {
   </section>
 
   <!-- ─── SEE IT: the live demo, the guide, the videos ─── -->
-  <section class="mb-sec bg-sky dust" id="demo">
+  <section class="mb-sec mb-screen bg-sky dust" id="demo" data-screen>
     <div class="container">
       <span class="eyebrow">{S.seeEyebrow}</span>
       <h2 class="sec-h2">{S.seeHead}</h2>
@@ -875,7 +892,7 @@ const S = isAr ? {
   </section>
 
   <!-- ─── PRICING ─── -->
-  <section class="mb-sec bg-paper-2 dust" id="pricing">
+  <section class="mb-sec bg-paper-2 dust" id="pricing" data-screen>
     <div class="container">
       <span class="eyebrow">{X.priceEyebrow}</span>
       <h2 class="sec-h2">{X.priceHead}</h2>
@@ -900,7 +917,7 @@ const S = isAr ? {
   </section>
 
   <!-- ─── QUESTIONS ─── -->
-  <section class="mb-sec">
+  <section class="mb-sec mb-screen" id="questions" data-screen>
     <div class="container faq-wrap">
       <div class="faq-head">
         <span class="eyebrow">{S.faqEyebrow}</span>
@@ -917,19 +934,101 @@ const S = isAr ? {
     </div>
   </section>
 
-  <!-- ─── CALL TO ACTION ─── -->
-  <section class="mb-sec board mb-dark" data-sky>
-    <div class="container mb-cta">
-      <h2 class="sec-h2">{S.endHead}</h2>
-      <p>{S.endText}</p>
-      <div class="mb-actions">
-        <a class="skb skb-butter" href={L("/contact/")}>{S.talk}</a>
-        <a class="fbtn fbtn-paper" href={DEMO_URL} target="_blank" rel="noopener">{S.demo}<span class="ext" aria-hidden="true">↗</span></a>
-      </div>
-    </div>
-  </section>
+  <!-- The side menu: one dot per screen (wide screens); a progress line on small ones. -->
+  <nav class="mb-dots" aria-label={STOPS_LABEL}>
+    {STOPS.map((n) => (
+      <a href={`#${n.id}`} data-dot={n.id}><span class="mb-dot-lbl">{isAr ? n.ar : n.en}</span><span class="mb-dot" aria-hidden="true"></span></a>
+    ))}
+  </nav>
+  <span class="mb-progress" aria-hidden="true" data-mb-progress></span>
 
 </BaseLayout>
+
+<script is:inline>
+  // The page piece by piece (as on the Deptmaster page): each screen's parts
+  // rise into place as it is reached (never for reduced motion, and nothing
+  // is hidden without this script), the side menu marks the screen in view,
+  // and a line at the bottom of small screens shows how far down you are.
+  (function () {
+    var ios = [], onScroll = null;
+    var GROUPS = ".why-grid, .plans, .flow, .trust-grid, .see-grid, .faq, .mb-hero-text";
+    function clean() {
+      ios.forEach(function (o) { o.disconnect(); }); ios = [];
+      if (onScroll) { window.removeEventListener("scroll", onScroll); onScroll = null; }
+    }
+    function init() {
+      clean();
+      var screens = document.querySelectorAll("[data-screen]");
+      if (!screens.length || !("IntersectionObserver" in window)) return;
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        var io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            e.target.classList.add("mb-in");
+            io.unobserve(e.target);
+          });
+        }, { rootMargin: "0px 0px -10% 0px", threshold: 0.05 });
+        ios.push(io);
+        var hide = function (el, n) {
+          if (el.classList.contains("mb-in")) return;
+          el.classList.add("mb-rv");
+          el.style.transitionDelay = Math.min(n, 6) * 90 + "ms";
+          io.observe(el);
+        };
+        var walk = function (el, n) {
+          if (el.tagName === "NOSCRIPT" || el.tagName === "SCRIPT" || el.tagName === "STYLE") return;
+          var g = el.matches(GROUPS) ? el : el.querySelector(GROUPS);
+          if (g) { [].forEach.call(g.children, hide); return; }
+          hide(el, n);
+        };
+        screens.forEach(function (sc) {
+          var c = sc.querySelector(":scope > .container");
+          if (c) [].forEach.call(c.children, walk);
+          [].forEach.call(sc.querySelectorAll("[data-rv]"), function (el) { hide(el, 1); });
+        });
+      }
+      var dots = document.querySelectorAll("[data-dot]");
+      if (dots.length) {
+        var light = function (id) {
+          dots.forEach(function (d) {
+            var on = d.getAttribute("data-dot") === id;
+            d.classList.toggle("on", on);
+            if (on) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
+          });
+        };
+        var spy = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) light(e.target.id); });
+        }, { rootMargin: "-45% 0px -45% 0px" });
+        ios.push(spy);
+        dots.forEach(function (d) { var t = document.getElementById(d.getAttribute("data-dot")); if (t) spy.observe(t); });
+        spy.observe(screens[0]); // the hero has no id: no dot is lit there
+      }
+      var bar = document.querySelector("[data-mb-progress]");
+      if (bar) {
+        var tick = false;
+        onScroll = function () {
+          if (tick) return; tick = true;
+          requestAnimationFrame(function () {
+            tick = false;
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ")";
+          });
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+      }
+    }
+    document.addEventListener("astro:page-load", init);
+    document.addEventListener("astro:before-swap", clean);
+    init();
+  })();
+</script>
+
+<style is:global>
+  /* Set by the script above on the parts of each screen. */
+  .mb-rv { opacity: 0; transform: translateY(26px); transition: opacity 620ms ease, transform 620ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .mb-rv.mb-in { opacity: 1; transform: none; }
+</style>
 
 <script is:inline>
   // The system viewer: a tab list beside one stage.
@@ -1120,7 +1219,8 @@ const S = isAr ? {
   }
 
   /* ─── Hero + facts ─── */
-  .mb-hero { padding: 64px 0 76px; }
+  .mb-hero { padding: 64px 0 0; }
+  .mb-hero-grid { padding-bottom: 76px; }
   .mb-hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
   .mb-hero-text { display: flex; flex-direction: column; gap: 20px; }
   .mb-actions { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0; }
@@ -1147,7 +1247,6 @@ const S = isAr ? {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     border-top: 2px solid var(--k-board-line);
-    border-bottom: 2px solid var(--k-ink);
     color: var(--k-chalk);
   }
   .mb-facts > div { padding: 28px 28px 32px; display: flex; flex-direction: column; gap: 8px; }
@@ -1450,9 +1549,68 @@ const S = isAr ? {
   .mb-cta { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
   .mb-cta .sec-h2 { margin: 0; }
   .mb-cta .mb-actions { justify-content: center; }
-  .mb-cta p { margin: 0 0 6px; max-width: 560px; font-size: 17px; line-height: 1.6; color: #c9d2cc; }
+  .mb-cta p { margin: 0 0 6px; max-width: 560px; font-size: 17px; line-height: 1.6; color: #2b3238; }
+  .mb-end { border-top: 2px solid var(--k-ink); }
 
   /* ─── Narrow laptops: a slimmer menu and stage ─── */
+  /* ─── One screen per idea (wide, tall-enough windows) ─── */
+  .mb-sec { scroll-margin-top: 92px; }
+  @media (min-width: 1001px) and (min-height: 660px) {
+    .mb-screen { min-height: calc(100svh - 92px); display: flex; align-items: center; padding: 64px 0; }
+    .mb-screen > .container { width: 100%; }
+    .mb-screen-half { min-height: 60svh; }
+  }
+  /* The side menu */
+  .mb-dots {
+    position: fixed;
+    inset-inline-end: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 6px;
+    border: 2px solid var(--k-ink);
+    border-radius: 999px;
+    background: var(--k-paper);
+  }
+  .mb-dots a { position: relative; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--k-ink); text-decoration: none; }
+  .mb-dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--k-ink); background: transparent; transition: transform 200ms ease, background-color 200ms ease; }
+  .mb-dots a.on .mb-dot { background: var(--k-ink); transform: scale(1.35); }
+  .mb-dots a:hover .mb-dot, .mb-dots a:focus-visible .mb-dot { background: var(--k-butter); }
+  .mb-dot-lbl {
+    position: absolute;
+    inset-inline-end: 30px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 4px 10px;
+    border: 2px solid var(--k-ink);
+    border-radius: 999px;
+    background: var(--k-butter);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+  .mb-dots a:hover .mb-dot-lbl, .mb-dots a:focus-visible .mb-dot-lbl { opacity: 1; }
+  @media (min-width: 1100px) { .mb-dots { display: flex; } }
+  .mb-progress {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    height: 4px;
+    background: var(--k-butter);
+    border-top: 1px solid var(--k-ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  :global(html[dir="rtl"]) .mb-progress { transform-origin: right center; }
+  @media (min-width: 1100px) { .mb-progress { display: none; } }
+
   @media (max-width: 1240px) {
     .tour-wrap { padding: 0 24px; }
     .tour-body { grid-template-columns: 214px minmax(0, 1fr); }
@@ -1460,6 +1618,9 @@ const S = isAr ? {
     .tour-foot { padding: 12px 26px; }
     .tour-panel { gap: 28px; }
   }
+
+  /* Room for the side menu beside the wide viewer card. */
+  @media (min-width: 1100px) { .tour-wrap { padding-inline: 56px; } }
 
   /* ─── Tablet ─── */
   @media (max-width: 1100px) {
@@ -1532,15 +1693,48 @@ const S = isAr ? {
   @media (max-width: 672px) {
     .container { padding: 0 var(--k-gutter-mobile); }
     .mb-sec { padding: 56px 0; }
-    .mb-hero { padding: 36px 0 44px; }
-    .mb-facts { grid-template-columns: minmax(0, 1fr); }
-    .mb-facts > div, .mb-facts > div:first-child, .mb-facts > div:last-child { padding: 20px var(--k-gutter-mobile); border-inline-start: 0; }
-    .mb-facts > div + div { border-top: 2px solid var(--k-board-line); }
-    .flow { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
-    .flow li, .flow li:first-child, .flow li:nth-child(4) { padding: 0; padding-inline-start: 20px; border-inline-start: 2px dashed #6b776f; }
-    .trust-grid { grid-template-columns: minmax(0, 1fr); }
-    .trust { padding: 22px 18px 24px; }
-    .why-art { height: 170px; }
+    .mb-hero { padding: 36px 0 0; }
+    .mb-hero-grid { padding-bottom: 44px; }
+    .mb-sub { font-size: 16px; line-height: 1.6; }
+    .sec-text { font-size: 16px; }
+    /* The facts: a two-by-two block of label and value; the notes are left to wider screens. */
+    .mb-facts > div, .mb-facts > div:first-child, .mb-facts > div:last-child { padding: 16px var(--k-gutter-mobile) 18px; gap: 6px; }
+    .fact-value { font-size: 21px; }
+    .fact-note { display: none; }
+    /* A day in the clinic: each step's number beside its title. */
+    .flow { margin-top: 28px; grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
+    .flow li, .flow li:first-child, .flow li:nth-child(4) { padding: 0; border-inline-start: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; row-gap: 4px; align-items: center; }
+    .flow-n { width: 34px; height: 34px; font-size: 17px; }
+    .flow b { font-size: 17px; }
+    .flow span:last-child { grid-column: 2; }
+    /* Trust: the icon beside the words. */
+    .trust-grid { margin-top: 28px; grid-template-columns: minmax(0, 1fr); }
+    .trust { padding: 16px 14px 18px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 4px; align-items: start; }
+    .trust-i { grid-row: 1 / 3; width: 40px; height: 40px; margin: 0; }
+    .trust b { font-size: 17px; }
+    /* The three outcomes and the plans: one card at a time, swiped sideways, the next one peeking in. */
+    .why-grid, .plans {
+      max-width: none;
+      margin: 28px calc(-1 * var(--k-gutter-mobile)) 0;
+      padding: 4px var(--k-gutter-mobile) 14px;
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--k-gutter-mobile);
+      scrollbar-width: none;
+    }
+    .why-grid::-webkit-scrollbar, .plans::-webkit-scrollbar { display: none; }
+    .why, .plan { flex: 0 0 86%; scroll-snap-align: start; }
+    .why h3 { font-size: 25px; }
+    .why .points li, .plan .points li { font-size: 15px; }
+    .why-art { height: 160px; }
+    .plan-n { font-size: 40px; }
+    .plan-body { gap: 18px; padding-block: 18px 20px; }
+    .plan-note { margin-top: 14px; font-size: 14px; }
+    .see-grid { margin-top: 28px; gap: 14px; }
+    .see-body { padding: 16px 18px 18px; gap: 8px; }
+    .see-body b { font-size: 23px; }
     .faq summary { font-size: 17px; }
     .tour-wrap { margin-top: 28px; padding: 0 var(--k-gutter-mobile); }
     .tour-stage { padding: 16px 14px 18px; }

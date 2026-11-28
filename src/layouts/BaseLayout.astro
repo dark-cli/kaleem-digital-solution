@@ -16,9 +16,11 @@ interface Props {
   noindex?: boolean;
   fontAwesome?: boolean;
   heroPreload?: { srcset: string; sizes: string; type?: string };
+  /** A product page's own closing call to action, shown in the footer. */
+  footerCta?: import("../components/Footer.astro").FooterCta;
 }
 
-const { title, description, image, noindex, fontAwesome, heroPreload } = Astro.props;
+const { title, description, image, noindex, fontAwesome, heroPreload, footerCta } = Astro.props;
 const locale = currentLocale(Astro);
 const dir = locale === "ar" ? "rtl" : "ltr";
 
@@ -49,7 +51,7 @@ const isProduction = !NON_PROD_BRANCHES.has(cfBranch);
     <main>
       <slot />
     </main>
-    <Footer />
+    <Footer cta={footerCta} />
     <StarfieldControls />
     <ImageLayout />
 
