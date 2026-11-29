@@ -1,0 +1,111 @@
+---
+/**
+ * AmbientSound — quiet background music with a mute button in the bottom
+ * corner. Browsers do not let a page start sound by itself, so the music
+ * starts on the visitor's first click or key press, very low, and loops. The
+ * button mutes it; the choice is remembered. The player lives on the window,
+ * outside the page's elements, so it keeps playing from page to page.
+ * If the audio file is missing, the button never shows.
+ */
+import { currentLocale } from "../lib/i18n";
+const isAr = currentLocale(Astro) === "ar";
+const SRC = "/assets/audio/between-twilight.mp3";
+const VOLUME = 0.015;
+const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموسيقى" } : { mute: "Mute the music", play: "Play the music" };
+---
+
+<div class="amb" data-amb data-src={SRC} data-volume={VOLUME} data-mute={L.mute} data-play={L.play} hidden>
+  <button type="button" class="amb-btn" aria-pressed="false" aria-label={L.play} title={L.play}>
+    <svg class="amb-on" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+    <svg class="amb-off" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M17 9.5l5 5M22 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+  </button>
+</div>
+
+<script is:inline>
+  // The player is one Audio object kept on the window, not an element in the
+  // page: moving between pages swaps the page's elements (which would pause
+  // an <audio> tag), but leaves this object playing. Each page only draws
+  // the button and ties it to that object. After a full reload (a new tab,
+  // the other language) it picks up where it was, on the next click if the
+  // browser asks for one.
+  (function () {
+    var KEY = "kaleem-sound-2", POS = "kaleem-sound-at";
+    var A = window.__kaleemAmb;
+    function els() { var root = document.querySelector("[data-amb]"); return root ? { root: root, btn: root.querySelector("button") } : null; }
+    function paint() {
+      var e = els(); if (!e || !A) return;
+      var playing = !!A.audio && !A.audio.paused;
+      e.root.hidden = !A.ok;
+      e.root.classList.toggle("is-playing", playing);
+      e.btn.setAttribute("aria-pressed", playing ? "true" : "false");
+      var label = e.root.getAttribute(playing ? "data-mute" : "data-play");
+      e.btn.setAttribute("aria-label", label); e.btn.title = label;
+    }
+    function start() { var p = A.audio.play(); if (p && p.catch) p.catch(function () {}); }
+    function bind() {
+      var e = els(); if (!e) return;
+      if (!A) {
+        A = window.__kaleemAmb = { ok: false, want: true, audio: null };
+        try { A.want = localStorage.getItem(KEY) !== "off"; } catch (err) {}
+        var src = e.root.getAttribute("data-src");
+        // Only show the button, and only make the player, once the file is known to be there.
+        fetch(src, { method: "HEAD" }).then(function (r) {
+          if (!r.ok) return;
+          A.ok = true;
+          var a = A.audio = new Audio(src);
+          a.loop = true; a.preload = "none";
+          a.volume = Number(e.root.getAttribute("data-volume")) || 0.015;
+          try { var at = Number(sessionStorage.getItem(POS)); if (at > 0) a.currentTime = at; } catch (err) {}
+          a.addEventListener("play", paint);
+          a.addEventListener("pause", paint);
+          window.addEventListener("pagehide", function () { try { sessionStorage.setItem(POS, String(a.currentTime)); } catch (err) {} });
+          paint();
+          if (!A.want) return;
+          start(); // allowed straight away where the browser already trusts the site
+          // Otherwise the first click or key press anywhere starts it.
+          var first = function (ev) {
+            document.removeEventListener("pointerdown", first, true);
+            document.removeEventListener("keydown", first, true);
+            var b = els();
+            if (b && ev.target && b.btn.contains(ev.target)) return; // the button handles its own click
+            if (A.want && a.paused) start();
+          };
+          document.addEventListener("pointerdown", first, true);
+          document.addEventListener("keydown", first, true);
+        }).catch(function () {});
+      }
+      if (!e.btn.hasAttribute("data-amb-bound")) {
+        e.btn.setAttribute("data-amb-bound", "");
+        e.btn.addEventListener("click", function () {
+          if (!A.audio) return;
+          if (A.audio.paused) { A.want = true; start(); } else { A.want = false; A.audio.pause(); }
+          try { localStorage.setItem(KEY, A.want ? "on" : "off"); } catch (err) {}
+        });
+      }
+      paint();
+    }
+    document.addEventListener("astro:page-load", bind);
+    bind();
+  })();
+</script>
+
+<style is:global>
+  .amb { position: fixed; inset-block-end: 20px; inset-inline-end: 20px; z-index: 60; }
+  .amb[hidden] { display: none; }
+  .amb-btn {
+    width: 46px; height: 46px;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--k-ink); border-radius: 50%;
+    background: var(--k-paper); color: var(--k-ink);
+    box-shadow: 3px 3px 0 var(--k-ink);
+    cursor: pointer;
+    transition: transform 140ms ease, background-color 140ms ease;
+  }
+  .amb-btn:hover { transform: translate(-1px, -1px); }
+  .amb-btn:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 3px; }
+  .amb .amb-on { display: none; }
+  .amb.is-playing .amb-on { display: block; }
+  .amb.is-playing .amb-off { display: none; }
+  .amb.is-playing .amb-btn { background: var(--k-butter); }
+  @media (max-width: 1099px) { .amb { inset-block-end: 16px; inset-inline-end: 14px; } }
+</style>

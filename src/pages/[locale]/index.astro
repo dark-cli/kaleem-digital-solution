@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import ScreenFlow from "../../components/ScreenFlow.astro";
 import WindowWidget from "../../components/WindowWidget.astro";
 import Image from "../../components/Image.astro";
 import PhoneFrame from "../../components/PhoneFrame.astro";
@@ -31,7 +32,7 @@ const T = isAr ? {
     { id: "networks",   name: "الشبكات والأمن",          line: "كاميرات وشبكات وواي فاي للزوار." },
     { id: "consulting", name: "الاستشارات والتدريب",     line: "نساعدك على القرار وندرّب فريقك." },
   ],
-  bearEyebrow: "منتجنا",
+  bearEyebrow: "منتج · إدارة العيادات",
   bearTitle: "الدب الطبي",
   bearText: "نظام احترافي لإدارة العيادات: كل مريض متابَع، وكل دينار محسوب، وكل قسم على شاشة واحدة.",
   bearStats: [
@@ -45,20 +46,21 @@ const T = isAr ? {
     { src: "/assets/bear/screens/dashboard-card-light.png", alt: "لوحة العيادة في الدب الطبي: ربح اليوم والموافقات المعلّقة ومرضى اليوم" },
     { src: "/assets/bear/screens/dashboard-card.png", alt: "لوحة العيادة في الدب الطبي بالوضع الداكن" },
   ],
-  workEyebrow: "أعمالنا",
-  workTitle: "مركز العمران الطبي، البصرة",
-  workText: "نقلنا موقع المركز من WordPress قديم ومعطّل إلى منصة حديثة يملكها المركز بالكامل.",
+  workEyebrow: "خدمة · إعادة بناء المواقع",
+  workTitle: "إعادة بناء موقع العيادة",
+  workText: "نعيد بناء موقع عيادتك سريعاً ونسلّمه إليك ملكاً لك، كما فعلنا لمركز العمران الطبي في البصرة.",
   stats: [
     { value: "97/100", label: "في PageSpeed" },
-    { value: "600", label: "مقالة منقولة" },
-    { value: "عربي + EN", label: "بلغتين" },
+    { value: "4", label: "لغات" },
+    { value: "1,100", label: "صفحة" },
   ],
-  workCTA: "اقرأ دراسة الحالة",
-  dmTitle: "برنامج المحصل — شركة خدمات",
-  dmText: "منصة لتحصيل الديون لا يستطيع فيها أحد — ولا حتى المسؤولون — تغيير الأرقام بصمت. سُلِّمت خلال ثلاثة أشهر.",
+  workCTA: "تعرّف على الخدمة",
+  dmEyebrow: "منتج · تحصيل الديون",
+  dmTitle: "برنامج المحصل",
+  dmText: "منصة لتحصيل الديون لا يستطيع فيها أحد — ولا حتى المسؤولون — تغيير الأرقام بصمت.",
   dmStats: [
     { value: "230", label: "اختباراً آلياً" },
-    { value: "3 أشهر", label: "حتى التشغيل" },
+    { value: "3 أشهر", label: "مدة التشغيل المعتادة" },
     { value: "بلا إنترنت", label: "تطبيق ميداني" },
   ],
   dmDashAlt: "لوحة الإدارة: الإجماليات والدين عبر الزمن",
@@ -70,8 +72,16 @@ const T = isAr ? {
   steps: ["التقييم", "الاستخراج والتنظيف", "البناء", "التسليم", "الدعم"],
   free: "حرّ",
   howLink: "كيف نعمل بالتفصيل",
-  keepHeading: "كل شيء يبقى لك",
-  keep: ["كل الحسابات وكلمات المرور", "الكود في حسابك", "النطاق باسمك", "توثيق كامل", "تدريب لفريقك"],
+  keepEyebrow: "عند التسليم",
+  keepHeading: "كل شيء يبقى لك.",
+  keepLead: "عند التسليم نعطيك المفاتيح ونُزيل صلاحياتنا. وإن تركتنا يوماً، تخرج ومعك كل شيء.",
+  keep: [
+    { t: "كل الحسابات وكلمات المرور", d: "الاستضافة والبريد والمتاجر والأدوات تُفتح باسمك، ونسلّمك كل بيانات الدخول." },
+    { t: "الكود في حسابك",            d: "المستودع في حسابك أنت، ويستطيع أي مطوّر أن يكمل العمل عليه." },
+    { t: "النطاق باسمك",              d: "مسجّل لك لا لنا، فلا يستطيع أحد أن يحتجز عنوانك." },
+    { t: "توثيق كامل",                d: "كيف بُني النظام، وكيف يُشغَّل، وكيف يُعدَّل: كله مكتوب." },
+    { t: "تدريب لفريقك",              d: "ندرّب موظفيك حتى يديروه من دوننا." },
+  ],
   valuesLink: "قيمنا",
 } : {
   title: "Kaleem — Real digital solutions for Iraq",
@@ -90,7 +100,7 @@ const T = isAr ? {
     { id: "networks",   name: "Networks & security",        line: "Cameras, networks and guest Wi-Fi." },
     { id: "consulting", name: "Consulting & training",      line: "We help you decide, then train your team." },
   ],
-  bearEyebrow: "Our product",
+  bearEyebrow: "Product · Clinic management",
   bearTitle: "The Medical Bear",
   bearText: "A professional clinic management system: every patient followed, every dinar counted, every department on one screen.",
   bearStats: [
@@ -104,20 +114,21 @@ const T = isAr ? {
     { src: "/assets/bear/screens/dashboard-card-light-en.png", alt: "The Medical Bear clinic dashboard: today's profit, approvals waiting and today's patients" },
     { src: "/assets/bear/screens/dashboard-card-en.png", alt: "The Medical Bear clinic dashboard in dark mode" },
   ],
-  workEyebrow: "Our work",
-  workTitle: "Alimran Medical Center, Basra",
-  workText: "We moved the center off a broken legacy WordPress site onto a modern platform it fully owns.",
+  workEyebrow: "Service · Website rebuild",
+  workTitle: "Clinic website rebuild",
+  workText: "Your clinic's site rebuilt fast and handed back to you to own, as we did for Alimran Medical Center in Basra.",
   stats: [
     { value: "97/100", label: "PageSpeed" },
-    { value: "600", label: "articles moved" },
-    { value: "AR + EN", label: "bilingual" },
+    { value: "4", label: "languages" },
+    { value: "1,100", label: "pages" },
   ],
-  workCTA: "Read the case study",
-  dmTitle: "Debt-collection platform, utility company",
-  dmText: "A debt-collection platform where no one — not even the administrators — can quietly change the numbers. Delivered in three months.",
+  workCTA: "See the service",
+  dmEyebrow: "Product · Debt collection",
+  dmTitle: "Deptmaster",
+  dmText: "A debt-collection platform where no one — not even the administrators — can quietly change the numbers.",
   dmStats: [
     { value: "230", label: "automated tests" },
-    { value: "3 months", label: "to go live" },
+    { value: "3 months", label: "typical rollout" },
     { value: "Offline", label: "field app" },
   ],
   dmDashAlt: "Admin panel: totals and debt over time",
@@ -129,8 +140,16 @@ const T = isAr ? {
   steps: ["Audit", "Extract & clean", "Build", "Hand over", "Support"],
   free: "Free",
   howLink: "How we work, in detail",
-  keepHeading: "Everything stays yours",
-  keep: ["Every account & password", "The code, in your account", "Domain in your name", "Full documentation", "Training for your team"],
+  keepEyebrow: "At handover",
+  keepHeading: "Everything stays yours.",
+  keepLead: "At handover we give you the keys and remove our own access. If you ever leave us, you leave with everything.",
+  keep: [
+    { t: "Every account and password", d: "Hosting, email, stores and tools are opened in your name, and we hand you every login." },
+    { t: "The code, in your account",  d: "The repository lives in your own account, so any developer can pick it up." },
+    { t: "The domain in your name",    d: "Registered to you, not to us, so nobody can hold your address hostage." },
+    { t: "Full documentation",         d: "How it is built, how to run it and how to change it, all in writing." },
+    { t: "Training for your team",     d: "We train your staff until they can run it without us." },
+  ],
   valuesLink: "Our values",
 };
 
@@ -143,9 +162,14 @@ const KEEP_ICONS = [
 ];
 ---
 
-<BaseLayout title={T.title} description={T.description}>
+<BaseLayout title={T.title} description={T.description} footerCta={{
+  headline: isAr ? "بياناتك، بين يديك." : "Your data, in your hands.",
+  text: isAr ? "ابدأ بتقييم مجاني: نحدّد أين توجد أنظمتك وحساباتك وبياناتك فعلاً." : "Start with a free audit: we map where your systems, accounts and data really are.",
+  primary: { label: isAr ? "احجز تقييماً مجانياً" : "Book a free audit", href: L("/audit/") },
+  secondary: { label: isAr ? "شاهد حلولنا" : "See our solutions", href: L("/work/") },
+}}>
   <!-- ─── HERO ─── -->
-  <section class="hero bg-peach">
+  <section class="hero bg-peach sf-screen sf-top" data-screen>
     <div class="container hero-grid">
       <div class="hero-text">
         <h1>{T.heroHeading}</h1>
@@ -160,13 +184,13 @@ const KEEP_ICONS = [
   </section>
 
   <!-- ─── WHAT WE DO: a two-row list, not cards ─── -->
-  <section class="services">
+  <section class="services sf-screen" id="services" data-screen>
     <div class="container">
       <div class="list-head">
         <h2 class="sec-h2">{T.servicesHeading}</h2>
         <a class="more" href={L("/services/")}>{T.allServices} <span class="flip-rtl" aria-hidden="true">→</span></a>
       </div>
-      <ul class="svc-cards">
+      <ul class="svc-cards" data-rv-group>
         {T.services.map((s) => (
           <li>
             <a class={`svc-card lift ${SERVICE_BG[s.id as ServiceId]}`} href={L("/services/") + "#" + s.id}>
@@ -180,13 +204,15 @@ const KEEP_ICONS = [
     </div>
   </section>
 
-  <!-- ─── OUR WORK ─── -->
-  <section id="work" class="work bg-paper-2">
-    <!-- Our own product leads, mirrored; the client cases follow. -->
+  <!-- ─── OUR SOLUTIONS: each one its own screen, in the colour of its own
+       page (the Medical Bear's night sky, the rebuild's sky blue,
+       Deptmaster's mint), numbered, the picture and the words changing
+       sides down the page. ─── -->
+  <section id="work" class="work work-dark board sf-screen" data-sky data-screen>
     <div class="container work-grid work-flip">
       <div class="work-text">
-        <span class="eyebrow-k">{T.bearEyebrow}</span>
-        <h2 class="sec-h2">{T.bearTitle}</h2>
+        <span class="work-kind"><b>01</b>{T.bearEyebrow}</span>
+        <h2 class="work-h2">{T.bearTitle}</h2>
         <p>{T.bearText}</p>
         <dl class="stats">
           {T.bearStats.map((s) => (
@@ -205,11 +231,13 @@ const KEEP_ICONS = [
         <Image src="/assets/bear/doctor-bear.png" alt="" class="stage-bear" sizes="300px" />
       </a>
     </div>
+  </section>
 
+  <section id="rebuild" class="work bg-sky dust sf-screen" data-screen>
     <div class="container work-grid">
       <div class="work-text">
-        <span class="eyebrow-k">{T.workEyebrow}</span>
-        <h2 class="sec-h2">{T.workTitle}</h2>
+        <span class="work-kind"><b>02</b>{T.workEyebrow}</span>
+        <h2 class="work-h2">{T.workTitle}</h2>
         <p>{T.workText}</p>
         <dl class="stats">
           {T.stats.map((s) => (
@@ -219,17 +247,19 @@ const KEEP_ICONS = [
             </div>
           ))}
         </dl>
-        <a class="skb skb-lilac" href={L("/al-imran/")}>{T.workCTA}</a>
+        <a class="skb skb-butter" href={L("/al-imran/")}>{T.workCTA}</a>
       </div>
       <a href={L("/al-imran/")} class="work-shot window-link" aria-label={T.workCTA}>
         <WindowWidget src="/assets/illustrations/alimran-clinic-homepage.png" alt={isAr ? "الموقع الجديد لمركز العمران الطبي" : "The new Alimran Medical Center website"} chromeColor="sky-shader" />
       </a>
     </div>
+  </section>
 
-    <!-- Second case, mirrored: the screenshots lead, the text follows. -->
+  <section id="deptmaster" class="work bg-mint dust sf-screen" data-screen>
     <div class="container work-grid work-flip">
       <div class="work-text">
-        <h2 class="sec-h2">{T.dmTitle}</h2>
+        <span class="work-kind"><b>03</b>{T.dmEyebrow}</span>
+        <h2 class="work-h2">{T.dmTitle}</h2>
         <p>{T.dmText}</p>
         <dl class="stats">
           {T.dmStats.map((s) => (
@@ -239,9 +269,9 @@ const KEEP_ICONS = [
             </div>
           ))}
         </dl>
-        <a class="skb skb-apricot" href={L("/deptmaster/")}>{T.workCTA}</a>
+        <a class="skb skb-butter" href={L("/deptmaster/")}>{T.bearCTA}</a>
       </div>
-      <a href={L("/deptmaster/")} class="work-shot work-stage window-link" aria-label={T.workCTA}>
+      <a href={L("/deptmaster/")} class="work-shot work-stage window-link" aria-label={T.bearCTA}>
         <span class="stage-win">
           <WindowWidget src="/assets/deptmaster/admin-panel-card.png" alt={T.dmDashAlt} chromeColor="sky-shader" sizes="(min-width: 1056px) 50vw, 100vw" />
         </span>
@@ -251,10 +281,10 @@ const KEEP_ICONS = [
   </section>
 
   <!-- ─── FROM STUCK TO FREE: the problems, then the five steps out ─── -->
-  <section id="method" class="flow">
+  <section id="method" class="flow sf-screen" data-screen>
     <div class="container">
       <h2 class="sec-h2">{T.flowHeading}</h2>
-      <div class="flow-grid">
+      <div class="flow-grid" data-rv-group>
         <div class="stuck">
           <h3>{T.stuckHead}</h3>
           <ul>
@@ -288,21 +318,32 @@ const KEEP_ICONS = [
     </div>
   </section>
 
-  <!-- ─── EVERYTHING STAYS YOURS: one inline band ─── -->
-  <section class="keep bg-lilac">
-    <div class="container keep-row">
-      <h2>{T.keepHeading}</h2>
-      <ul>
+  <!-- ─── EVERYTHING STAYS YOURS: the handover promise, its own screen.
+       Five things the client holds at the end, each said plainly. ─── -->
+  <section class="keep bg-lilac dust sf-screen" id="keep" data-screen>
+    <div class="container">
+      <div class="keep-head">
+        <div>
+          <span class="eyebrow-k">{T.keepEyebrow}</span>
+          <h2 class="sec-h2">{T.keepHeading}</h2>
+        </div>
+        <p>{T.keepLead}</p>
+      </div>
+      <ul class="keep-grid" data-rv-group>
         {T.keep.map((k, i) => (
-          <li>
-            <svg class="ico" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" set:html={KEEP_ICONS[i]}></svg>
-            {k}
+          <li class="sk keep-card">
+            <span class="keep-ico"><svg class="ico" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" set:html={KEEP_ICONS[i]}></svg></span>
+            <b>{k.t}</b>
+            <span>{k.d}</span>
           </li>
         ))}
       </ul>
       <a class="more" href={L("/about/")}>{T.valuesLink} <span class="flip-rtl" aria-hidden="true">→</span></a>
     </div>
   </section>
+
+  <!-- The page piece by piece: parts rise in on scroll, the side menu marks the section in view. -->
+  <ScreenFlow stops={[{ id: "services", label: isAr ? "ما نقدّمه" : "What we do" }, { id: "work", label: isAr ? "الدب الطبي" : "The Medical Bear" }, { id: "rebuild", label: isAr ? "إعادة بناء المواقع" : "Website rebuild" }, { id: "deptmaster", label: isAr ? "برنامج المحصل" : "Deptmaster" }, { id: "method", label: isAr ? "طريقتنا" : "How we work" }, { id: "keep", label: isAr ? "يبقى لك" : "Yours to keep" }]} label={isAr ? "أقسام الصفحة" : "Page sections"} />
 
 </BaseLayout>
 
@@ -405,11 +446,20 @@ const KEEP_ICONS = [
   @media (prefers-reduced-motion: reduce) { .lift { transition: none; } }
 
   /* ─── Our work ─── */
-  .work {
-    padding: 88px 0;
-    border-top: 2px solid var(--k-ink);
-    border-bottom: 2px solid var(--k-ink);
-  }
+  .work { padding: 88px 0; border-top: 2px solid var(--k-ink); }
+  .flow { border-top: 2px solid var(--k-ink); }
+  /* The label over each title: its number, then what it is. */
+  .work-kind { display: inline-flex; align-items: center; gap: 12px; font-family: var(--k-font-mono); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: #33404a; }
+  :global(html[dir="rtl"]) .work-kind { font-family: var(--k-font-sans); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+  .work-kind b { min-width: 44px; height: 30px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--k-ink); border-radius: 999px; background: var(--k-paper); font-family: var(--k-font-mono); font-size: 14px; letter-spacing: 0.04em; color: var(--k-ink); }
+  .work-h2 { margin: 0; font-family: var(--k-font-serif); font-size: clamp(40px, 4.8vw, 68px); line-height: 1.04; letter-spacing: -0.02em; font-weight: 700; color: var(--k-ink); }
+  :global(html[dir="rtl"]) .work-h2 { letter-spacing: 0; line-height: 1.25; }
+  /* The Medical Bear's screen: night sky, chalk text, as on its own page. */
+  .work-dark { color: var(--k-chalk); }
+  .work-dark .work-h2, .work-dark .work-text p, .work-dark .stats dt { color: var(--k-chalk); }
+  .work-dark .work-kind, .work-dark .stats dd { color: var(--k-chalk-muted); }
+  .work-dark .stats div + div { border-color: var(--k-board-line); }
+  .work-dark :global(.widget) { border-color: var(--k-chalk); box-shadow: 6px 6px 0 -2px var(--k-board), 6px 6px 0 0 var(--k-chalk-dim); }
   .work-grid {
     display: grid;
     grid-template-columns: 5fr 7fr;
@@ -417,8 +467,6 @@ const KEEP_ICONS = [
     align-items: center;
   }
   .work-text { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
-  /* Each further case sits below, mirrored, so the section alternates. */
-  .work-grid + .work-grid { margin-top: 88px; }
   .work-flip { grid-template-columns: 7fr 5fr; }
   .work-flip .work-text { order: 2; }
   /* Dashboard window at the same size as the first case's, with the
@@ -433,17 +481,20 @@ const KEEP_ICONS = [
   .work-text p { margin: 0; font-size: 18px; line-height: 30px; color: var(--k-ink); }
   .stats {
     margin: 4px 0 8px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px 36px;
+    /* The three figures stay on one row, divided by rules. */
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
   }
-  .stats div { display: flex; flex-direction: column; }
+  .stats div { display: flex; flex-direction: column; padding-inline-end: clamp(14px, 1.8vw, 26px); }
+  .stats div + div { padding-inline-start: clamp(14px, 1.8vw, 26px); border-inline-start: 2px solid var(--k-ink); }
   .stats dt {
     font-family: var(--k-font-mono);
-    font-size: 30px;
+    font-size: clamp(20px, 2vw, 28px);
     line-height: 1.2;
     font-weight: 600;
     color: var(--k-ink);
+    white-space: nowrap;
   }
   .stats dd { margin: 0; font-size: 14px; color: var(--k-ink-muted); }
 
@@ -517,41 +568,23 @@ const KEEP_ICONS = [
   .label { font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--k-ink); }
   .end .label { font-family: var(--k-font-serif); font-size: 20px; font-weight: 700; }
 
-  /* ─── Everything stays yours ─── */
-  .keep {
-    padding: 44px 0;
-    border-top: 2px solid var(--k-ink);
-  }
-  .keep-row {
-    display: flex;
-    align-items: center;
-    gap: 20px 40px;
-    flex-wrap: wrap;
-  }
-  .keep h2 {
-    margin: 0;
-    font-family: var(--k-font-serif);
-    font-size: 28px;
-    line-height: 1.2;
-    font-weight: 700;
-    color: var(--k-ink);
-  }
-  .keep ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px 28px;
-    flex: 1 1 560px;
-  }
-  .keep li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--k-ink);
+  /* ─── Everything stays yours: five cards on lilac ─── */
+  .keep { padding: 88px 0; border-top: 2px solid var(--k-ink); }
+  .keep-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px 56px; align-items: end; }
+  .keep-head .sec-h2 { margin: 10px 0 0; font-size: clamp(36px, 4.4vw, 60px); line-height: 1.08; }
+  .keep-head p { margin: 0; font-size: 19px; line-height: 1.6; font-weight: 600; color: var(--k-ink); }
+  .keep-grid { margin: 44px 0 28px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+  .keep-card { padding: 22px 20px 24px; display: flex; flex-direction: column; gap: 10px; background: var(--k-paper); }
+  .keep-ico { width: 48px; height: 48px; margin-bottom: 4px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--k-ink); border-radius: 50%; background: var(--k-butter); }
+  .keep-card:nth-child(2) .keep-ico { background: var(--k-mint); }
+  .keep-card:nth-child(3) .keep-ico { background: var(--k-sky); }
+  .keep-card:nth-child(4) .keep-ico { background: var(--k-peach); }
+  .keep-card:nth-child(5) .keep-ico { background: var(--k-lilac); }
+  .keep-card b { font-size: 18px; line-height: 1.3; color: var(--k-ink); }
+  .keep-card > span:last-child { font-size: 15px; line-height: 1.55; color: #2b3238; }
+  @media (max-width: 1100px) {
+    .keep-head { grid-template-columns: minmax(0, 1fr); }
+    .keep-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   /* ─── Responsive ─── */
@@ -561,7 +594,6 @@ const KEEP_ICONS = [
     .svc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .work-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
     .work-flip .work-text { order: 0; }
-    .work-grid + .work-grid { margin-top: 64px; }
     /* Keep the phone inside the page edge (no sideways scroll). */
     .work-stage :global(.stage-phone) { inset-inline-end: -2%; }
     .work-stage :global(.stage-bear) { inset-inline-end: 0; bottom: -5%; width: 40%; }
@@ -591,8 +623,12 @@ const KEEP_ICONS = [
       border-inline-start: 3px solid var(--k-ink);
     }
     .track li { flex-direction: row; text-align: start; gap: 16px; }
-    .keep { padding: 36px 0; }
-    .keep h2 { font-size: 24px; }
-    .keep ul { flex-direction: column; flex-basis: auto; }
+    .keep { padding: 56px 0; }
+    .keep-head p { font-size: 17px; }
+    /* Phones: one card per row, the icon beside the words. */
+    .keep-grid { margin: 28px 0 22px; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .keep-card { padding: 16px; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; row-gap: 4px; align-items: start; }
+    .keep-ico { grid-row: 1 / 3; width: 44px; height: 44px; margin: 0; }
+    .keep-card b { font-size: 17px; }
   }
 </style>

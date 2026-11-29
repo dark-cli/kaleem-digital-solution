@@ -1,9 +1,10 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import ScreenFlow from "../../components/ScreenFlow.astro";
 import Image from "../../components/Image.astro";
 import PageHero from "../../components/PageHero.astro";
 import PhoneFrame from "../../components/PhoneFrame.astro";
-import Slides from "../../components/Slides.astro";
+import WindowWidget from "../../components/WindowWidget.astro";
 import { currentLocale, localizedHref } from "../../lib/i18n";
 
 export async function getStaticPaths() {
@@ -16,172 +17,148 @@ const L = (href: string) => localizedHref(href, locale);
 
 const T = isAr ? {
   title:       "الحلول — كليم",
-  description: "مشاريع كليم في تحرير البيانات والتحديث الرقمي: استخراج البيانات وإعادة بناء المنصات.",
+  description: "حلول كليم: الدب الطبي لإدارة العيادات، وإعادة بناء مواقع العيادات، وبرنامج المحصل لتحصيل الديون.",
   eyebrow:     "",
-  h1:          "منتجنا، والمنصات التي بنيناها لعملائنا.",
-  lede:        "نظام نبنيه ونشغّله بأنفسنا، ومشاريع تثبت أن الانتقال من نظام قديم إلى نظام حديث ممكن دون فقدان البيانات أو توقّف العمل.",
-  productEyebrow: "منتجنا",
-  productCta:  "تعرّف على المنتج ←",
-  moreSoon:    "المزيد من دراسات الحالة قريباً — حين يوافق عملاؤنا على مشاركة قصصهم.",
-  readCase:    "اقرأ القصة كاملة ←",
-  nextTitle:   "مشروعك التالي",
-  nextCta:     "احجز تقييماً مجانياً",
+  h1:          "منتجان وخدمة، تُبنى لتملكها.",
+  lede:        "نظامان نبنيهما ونشغّلهما بأنفسنا، وخدمة تعيد إليك موقعك. كل واحد منها يعمل اليوم عند عميل حقيقي.",
+  from:        "يبدأ من",
+  inside:      "ما فيه",
+  jump:        "انتقل إلى",
 } : {
   title:       "Solutions — Kaleem",
-  description: "Digital liberation and modernization projects from Kaleem — data extraction and platform rebuilds.",
+  description: "Kaleem's solutions: The Medical Bear for clinic management, the clinic website rebuild, and Deptmaster for debt collection.",
   eyebrow:     "Solutions",
-  h1:          "Our product, and the platforms we've built for clients.",
-  lede:        "A system we build and run ourselves, and projects that prove a move from an old system to a modern one is possible without data loss or downtime.",
-  productEyebrow: "Our product",
-  productCta:  "See the product →",
-  moreSoon:    "More case studies coming — as clients approve sharing their stories.",
-  readCase:    "Read the full story →",
-  nextTitle:   "Your project next",
-  nextCta:     "Book a free audit",
+  h1:          "Two products and a service, built to be owned.",
+  lede:        "Two systems we build and run ourselves, and a service that gives you your website back. Each one is at work today for a real client.",
+  from:        "From",
+  inside:      "What's inside",
+  jump:        "Jump to",
 };
 
-const cases = isAr ? [
+/* Each solution is its own screen, in the colour of its own page. The figures
+   and starting prices are the ones on those pages; change them there first. */
+type Solution = {
+  id: string; tone: string; dark?: boolean; kind: string; title: string; summary: string;
+  points: string[]; price: string; per: string; cta: string; href: string;
+};
+const SOLUTIONS: Solution[] = isAr ? [
   {
-    title: "الدب الطبي",
-    summary: "نظام احترافي لإدارة العيادات. الاستقبال والأطباء والمختبر والصيدلية والحسابات في نظام واحد: كل مريض متابَع، وكل دينار محسوب من صندوق الاستقبال إلى حساب المالك. بالعربية والإنجليزية، ويستمر في العمل حين ينقطع الإنترنت.",
-    tags: ["إدارة العيادات", "لوحة الطبيب", "الصيدلية والمخزون", "المختبر", "الحسابات"],
-    tagBg: ["tag-butter", "tag-sky", "tag-mint", "tag-lilac", "tag-peach"],
-    href: "/ar/medical-bear/",
-    image: "",
-    imageAlt: "",
-    slides: [
-      { src: "/assets/bear/screens/dashboard-card-light.png", alt: "لوحة العيادة في الوضع الفاتح: ربح اليوم والموافقات المعلّقة" },
-      { src: "/assets/bear/screens/dashboard-card.png",  alt: "لوحة العيادة في الوضع الداكن: ربح اليوم والموافقات المعلّقة" },
-    ],
-    accent: "bg-sky",
+    id: "bear", tone: "board", dark: true, kind: "منتج · إدارة العيادات", title: "الدب الطبي",
+    summary: "نظام احترافي لإدارة العيادات. الاستقبال والأطباء والمختبر والصيدلية والحسابات في نظام واحد: كل مريض متابَع، وكل دينار محسوب.",
+    points: ["13 لوحة تحكم، من الاستقبال إلى الحسابات", "بالعربية والإنجليزية", "يستمر في العمل حين ينقطع الإنترنت", "على السحابة أو على خادم داخل العيادة"],
+    price: "$500", per: "سنوياً", cta: "تعرّف على المنتج", href: "/medical-bear/",
   },
   {
-    title: "مركز العمران الطبي، البصرة",
-    summary: "استخرجنا 600 مقالة من موقع WordPress قديم، ونظّفناها وأعدنا تنسيقها، ثم أعدنا بناء الموقع على Astro وCloudflare Workers. النتيجة: موقع يحصل على 97/100 في PageSpeed، وبيانات بيد المركز بالكامل، وحرية حقيقية في التطوير والصيانة.",
-    tags: ["استخراج البيانات", "تحديث الويب", "بنية مفتوحة"],
-    tagBg: ["tag-butter", "tag-sky", "tag-mint"],
-    href: "/ar/al-imran/",
-    image: "/assets/illustrations/alimran-clinic-homepage.png",
-    imageAlt: "الموقع الجديد لمركز العمران الطبي",
-    accent: "bg-lilac",
+    id: "rebuild", tone: "bg-sky dust", kind: "خدمة · إعادة بناء المواقع", title: "إعادة بناء موقع العيادة",
+    summary: "نأخذ موقعاً بطيئاً معطّلاً لا تملك السيطرة عليه، ونعيده إليك سريعاً وملكاً لك. نُفّذت أولاً لمركز العمران الطبي في البصرة.",
+    points: ["كل مقالة مستخرجة ومنظّفة", "‎97/100 في PageSpeed على الهاتف", "حتى أربع لغات، بترجمة طبية مدقّقة", "الكود والنطاق باسمك"],
+    price: "$150", per: "دفعة واحدة", cta: "تعرّف على الخدمة", href: "/al-imran/",
   },
   {
-    title: "برنامج المحصل — شركة خدمات",
-    summary: "شركة خدمات تدير عشرات المحصّلين الميدانيين ومحافظ متعددة احتاجت إلى تتبع كامل وصلاحيات دقيقة وتطبيق يعمل بدون إنترنت. بنينا نظاماً مبنياً على الأحداث بـ Rust — كل معاملة دائمة، كل تغيير في الصلاحيات موثّق، ولا يمكن تعديل السجل بصمت. سُلِّم خلال ثلاثة أشهر.",
-    tags: ["Rust", "بنية الأحداث", "Flutter", "استضافة ذاتية"],
-    tagBg: ["tag-butter", "tag-sky", "tag-mint", "tag-apricot"],
-    href: "/ar/deptmaster/",
-    image: "",
-    imageAlt: "",
-    stage: {
-      dash: "/assets/deptmaster/admin-panel-card.png",
-      dashAlt: "لوحة الإدارة: الإجماليات والدين عبر الزمن",
-      phone: "/assets/deptmaster/app-home.jpg",
-      phoneAlt: "الشاشة الرئيسية للتطبيق: الرصيد الكلي والأرصدة المستحقة",
-    },
-    accent: "bg-apricot",
+    id: "deptmaster", tone: "bg-mint dust", kind: "منتج · تحصيل الديون", title: "برنامج المحصل",
+    summary: "منصة لتحصيل الديون لا يستطيع فيها أحد — ولا حتى المسؤولون — تغيير الأرقام بصمت. تعمل اليوم في شركة خدمات بعشرات المحصّلين.",
+    points: ["كل إجراء محفوظ للأبد، ولا تعديل صامتاً", "تطبيق للمحصّل يعمل بلا إشارة", "صلاحيات لكل فريق ولكل مجموعة عملاء", "يعمل على خادمك الخاص"],
+    price: "$600", per: "سنوياً", cta: "تعرّف على المنتج", href: "/deptmaster/",
   },
 ] : [
   {
-    title: "The Medical Bear",
-    summary: "A professional clinic management system. Reception, doctors, the lab, the pharmacy and the accounts work in one system: every patient followed, every dinar counted from the reception till to the owner's account. In Arabic and English, and it keeps working when the internet drops.",
-    tags: ["Clinic management", "Doctor's panel", "Pharmacy & stock", "Laboratory", "Accounting"],
-    tagBg: ["tag-butter", "tag-sky", "tag-mint", "tag-lilac", "tag-peach"],
-    href: "/en/medical-bear/",
-    image: "",
-    imageAlt: "",
-    slides: [
-      { src: "/assets/bear/screens/dashboard-card-light-en.png", alt: "Clinic dashboard in light mode: today's profit and pending approvals" },
-      { src: "/assets/bear/screens/dashboard-card-en.png",  alt: "Clinic dashboard in dark mode: today's profit and pending approvals" },
-    ],
-    accent: "bg-sky",
+    id: "bear", tone: "board", dark: true, kind: "Product · Clinic management", title: "The Medical Bear",
+    summary: "A professional clinic management system. Reception, doctors, the lab, the pharmacy and the accounts work in one system: every patient followed, every dinar counted.",
+    points: ["13 dashboards, from reception to the accounts", "In Arabic and English", "Keeps working when the internet drops", "In the cloud or on a server inside the clinic"],
+    price: "$500", per: "a year", cta: "See the product", href: "/medical-bear/",
   },
   {
-    title: "Alimran Medical Center, Basra",
-    summary: "We extracted 600 articles from a legacy WordPress site, cleaned and reformatted them, then rebuilt the site on Astro and Cloudflare Workers. The result: a site that scores 97/100 on PageSpeed, full Arabic and English support, data in the center's own hands, and real freedom to develop and maintain it.",
-    tags: ["Data extraction", "Web modernization", "Open infrastructure"],
-    tagBg: ["tag-butter", "tag-sky", "tag-mint"],
-    href: "/en/al-imran/",
-    image: "/assets/illustrations/alimran-clinic-homepage.png",
-    imageAlt: "The new Alimran Medical Center website",
-    accent: "bg-lilac",
+    id: "rebuild", tone: "bg-sky dust", kind: "Service · Website rebuild", title: "Clinic website rebuild",
+    summary: "We take a slow, broken site you can't control and return a fast one you own. First done for Alimran Medical Center in Basra.",
+    points: ["Every article extracted and cleaned", "97/100 on PageSpeed for phones", "Up to four languages, with checked medical translation", "The code and domain in your name"],
+    price: "$150", per: "one-time", cta: "See the service", href: "/al-imran/",
   },
   {
-    title: "Debt-Collection Platform, Utility Company",
-    summary: "A utility company with dozens of field collectors and multiple client wallets needed full auditability, fine-grained permissions, and a mobile app that works offline. We built an event-sourced system in Rust — every transaction is permanent, every permission change is logged, and the record cannot be silently altered. Delivered in three months.",
-    tags: ["Rust", "Event sourcing", "Flutter", "Self-hosted"],
-    tagBg: ["tag-butter", "tag-sky", "tag-mint", "tag-apricot"],
-    href: "/en/deptmaster/",
-    image: "",
-    imageAlt: "",
-    stage: {
-      dash: "/assets/deptmaster/admin-panel-card.png",
-      dashAlt: "Admin panel: totals and debt over time",
-      phone: "/assets/deptmaster/app-home.jpg",
-      phoneAlt: "App home screen: total balance and outstanding balances",
-    },
-    accent: "bg-apricot",
+    id: "deptmaster", tone: "bg-mint dust", kind: "Product · Debt collection", title: "Deptmaster",
+    summary: "A debt-collection platform where no one — not even the administrators — can quietly change the numbers. At work today in a utility company with dozens of collectors.",
+    points: ["Every action kept for good; nothing edited silently", "A collector's app that works with no signal", "Permissions for each team and client group", "Runs on your own server"],
+    price: "$600", per: "a year", cta: "See the product", href: "/deptmaster/",
   },
 ];
 
-// Our own product is the first tile; the client projects follow.
+const BEAR_SLIDES = isAr ? [
+  { src: "/assets/bear/screens/dashboard-card.png", alt: "لوحة العيادة في الوضع الداكن: ربح اليوم والموافقات المعلّقة" },
+  { src: "/assets/bear/screens/dashboard-card-light.png", alt: "لوحة العيادة في الوضع الفاتح: ربح اليوم والموافقات المعلّقة" },
+] : [
+  { src: "/assets/bear/screens/dashboard-card-en.png", alt: "Clinic dashboard in dark mode: today's profit and pending approvals" },
+  { src: "/assets/bear/screens/dashboard-card-light-en.png", alt: "Clinic dashboard in light mode: today's profit and pending approvals" },
+];
+const ALT = isAr ? {
+  rebuild: "الموقع الجديد لمركز العمران الطبي",
+  dash: "لوحة الإدارة: الإجماليات والدين عبر الزمن",
+  phone: "الشاشة الرئيسية للتطبيق: الرصيد الكلي والأرصدة المستحقة",
+  slides: "لوحة العيادة بالوضعين الداكن والفاتح",
+} : {
+  rebuild: "The new Alimran Medical Center website",
+  dash: "Admin panel: totals and debt over time",
+  phone: "App home screen: total balance and outstanding balances",
+  slides: "The clinic dashboard in dark and light mode",
+};
 ---
 
-<BaseLayout title={T.title} description={T.description}>
+<BaseLayout title={T.title} description={T.description} footerCta={{
+  headline: isAr ? "مشروعك قد يكون التالي." : "Your project could be next.",
+  text: isAr ? "أخبرنا عن النظام الذي تعمل عليه، ونريك كيف يصبح ملكاً لك." : "Tell us about the system you run on, and we'll show you how it becomes yours.",
+  primary: { label: isAr ? "احجز تقييماً مجانياً" : "Book a free audit", href: L("/audit/") },
+  secondary: { label: isAr ? "تواصل معنا" : "Talk to us", href: L("/contact/") },
+}}>
   <PageHero eyebrow={T.eyebrow} title={T.h1}>
     <p>{T.lede}</p>
+    <!-- The three solutions as a row of jumps. -->
+    <nav class="sol-jump" aria-label={T.jump}>
+      {SOLUTIONS.map((s, i) => (
+        <a href={`#${s.id}`}><b>0{i + 1}</b>{s.title}</a>
+      ))}
+    </nav>
   </PageHero>
 
-  <!-- ─── GALLERY: every project as a tile (screenshot, story, tags), then
-       a dashed "your project next" tile. New case studies are new tiles.
-       Idea for later (docs/notes.md): once there are enough projects, the
-       hero shows the best one and this gallery holds the rest. ─── -->
-  <section class="work-list">
-    <div class="container">
-      <div class="cases-grid">
-        {cases.map((c, ci) => {
-          // A project without its own page yet is a plain tile, not a link.
-          const Tile = c.href ? "a" : "div";
-          return (
-          <Tile class:list={["sk case-card", c.href && "window-link"]} href={c.href || undefined}>
-            <span class="case-chrome" data-sky aria-hidden="true"><i></i><i></i><i></i></span>
-            {c.image && <Image src={c.image} alt={c.imageAlt} class="case-shot" sizes="(min-width: 900px) 50vw, 100vw" loading="eager" fetchpriority="high" />}
-            {c.stage && (
-              <span class="case-stage">
-                <Image src={c.stage.dash} alt={c.stage.dashAlt} class="case-stage-dash" sizes="(min-width: 900px) 30vw, 75vw" loading="eager" />
-                <PhoneFrame src={c.stage.phone} alt={c.stage.phoneAlt} class="case-stage-phone" finish="paper" sizes="140px" loading="eager" />
-              </span>
-            )}
-            {c.slides && (
-              <span class="case-slides-wrap">
-                <Slides images={c.slides} class="case-slides" imgClass="case-slide-img" sizes="(min-width: 900px) 50vw, 100vw" loading="eager" />
-                {ci === 0 && <Image src="/assets/bear/doctor-bear.png" alt="" class="case-mascot" sizes="240px" loading="eager" />}
-              </span>
-            )}
-            {!c.image && !c.stage && !c.slides && <span class={`case-shot-placeholder ${c.accent}`} aria-hidden="true"></span>}
-            <span class="case-body">
-              {ci === 0 && <span class="product-eyebrow">{T.productEyebrow}</span>}
-              <h2>{c.title}</h2>
-              <p>{c.summary}</p>
-              <span class="case-tags">
-                {c.tags.map((t, i) => (
-                  <span class={`k-tag ${c.tagBg[i]}`}>{t}</span>
-                ))}
-              </span>
-              {c.href && <span class="case-more">{ci === 0 ? T.productCta : T.readCase}</span>}
-            </span>
-          </Tile>
-          );
-        })}
-        <a class="sk case-next" href={L("/audit/")}>
-          <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 7v18M7 16h18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>
-          <span class="next-title">{T.nextTitle}</span>
-          <span class="next-text">{T.moreSoon}</span>
-          <span class="next-link">{T.nextCta}</span>
+  <!-- ─── THE SOLUTIONS: each one its own screen, in the colour of its own
+       page (the Medical Bear's night sky, the rebuild's sky blue,
+       Deptmaster's mint), the picture and the words changing sides. ─── -->
+  {SOLUTIONS.map((s, i) => (
+    <section id={s.id} class:list={["sol", s.tone, "sf-screen", { "sol-dark": s.dark }]} data-sky={s.dark ? "" : undefined} data-screen>
+      <div class:list={["container", "sol-grid", { "sol-flip": i % 2 === 0 }]}>
+        <div class="sol-text">
+          <span class="sol-kind"><b>0{i + 1}</b>{s.kind}</span>
+          <h2>{s.title}</h2>
+          <p class="sol-sum">{s.summary}</p>
+          <ul class="sol-points" aria-label={T.inside}>
+            {s.points.map((pt) => <li>{pt}</li>)}
+          </ul>
+          <div class="sol-foot">
+            <p class="sol-price"><span>{T.from}</span><b dir="ltr">{s.price}</b><span>{s.per}</span></p>
+            <a class="skb skb-butter" href={L(s.href)}>{s.cta}</a>
+          </div>
+        </div>
+        <a href={L(s.href)} class:list={["sol-shot", "window-link", { "sol-stage": s.id !== "rebuild" }]} aria-label={s.cta}>
+          {s.id === "bear" && (
+            <>
+              <span class="stage-win"><WindowWidget images={BEAR_SLIDES} slidesLabel={ALT.slides} chromeColor="sky-shader" loading="eager" sizes="(min-width: 1056px) 50vw, 100vw" /></span>
+              <Image src="/assets/bear/doctor-bear.png" alt="" class="stage-bear" sizes="300px" loading="eager" />
+            </>
+          )}
+          {s.id === "rebuild" && (
+            <WindowWidget src="/assets/illustrations/alimran-clinic-homepage.png" alt={ALT.rebuild} chromeColor="sky-shader" sizes="(min-width: 1056px) 50vw, 100vw" />
+          )}
+          {s.id === "deptmaster" && (
+            <>
+              <span class="stage-win"><WindowWidget src="/assets/deptmaster/admin-panel-card.png" alt={ALT.dash} chromeColor="sky-shader" sizes="(min-width: 1056px) 50vw, 100vw" /></span>
+              <PhoneFrame src="/assets/deptmaster/app-home.jpg" alt={ALT.phone} class="stage-phone" finish="paper" sizes="180px" />
+            </>
+          )}
         </a>
       </div>
-    </div>
-  </section>
+    </section>
+  ))}
+
+  <!-- The page piece by piece: parts rise in on scroll, the side menu marks the section in view. -->
+  <ScreenFlow stops={SOLUTIONS.map((s) => ({ id: s.id, label: s.title }))} label={isAr ? "أقسام الصفحة" : "Page sections"} />
+
 </BaseLayout>
 
 <style>
@@ -191,139 +168,68 @@ const cases = isAr ? [
     padding: 0 var(--k-gutter-desktop);
   }
 
-  .work-list { padding: 72px 0 96px; }
-  .product-eyebrow { font-family: var(--k-font-mono); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-ink-muted); }
-  :global(html[dir="rtl"]) .product-eyebrow { font-family: var(--k-font-sans); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+  /* The jumps under the hero's text. */
+  .sol-jump { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .sol-jump a {
+    display: inline-flex; align-items: center; gap: 10px;
+    min-height: 44px; padding: 6px 16px 6px 8px;
+    border: 2px solid var(--k-ink); border-radius: 999px;
+    background: var(--k-paper); color: var(--k-ink);
+    font-size: 16px; font-weight: 600; text-decoration: none;
+  }
+  :global(html[dir="rtl"]) .sol-jump a { padding: 6px 8px 6px 16px; }
+  .sol-jump a:hover, .sol-jump a:focus-visible { background: var(--k-butter); }
+  .sol-jump b { min-width: 34px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--k-ink); color: var(--k-paper); font-family: var(--k-font-mono); font-size: 13px; }
 
-  .cases-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 40px;
-    align-items: stretch;
-  }
+  /* ─── One solution, one screen ─── */
+  .sol { padding: 88px 0; border-top: 2px solid var(--k-ink); }
+  .sol-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: center; }
+  .sol-flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .sol-flip .sol-text { order: 2; }
+  .sol-text { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+  /* The label over each title: its number, then what it is. */
+  .sol-kind { display: inline-flex; align-items: center; gap: 12px; font-family: var(--k-font-mono); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: #33404a; }
+  :global(html[dir="rtl"]) .sol-kind { font-family: var(--k-font-sans); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+  .sol-kind b { min-width: 44px; height: 30px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--k-ink); border-radius: 999px; background: var(--k-paper); font-family: var(--k-font-mono); font-size: 14px; letter-spacing: 0.04em; color: var(--k-ink); }
+  .sol h2 { margin: 0; font-family: var(--k-font-serif); font-size: clamp(40px, 4.8vw, 68px); line-height: 1.04; letter-spacing: -0.02em; font-weight: 700; color: var(--k-ink); }
+  :global(html[dir="rtl"]) .sol h2 { letter-spacing: 0; line-height: 1.25; }
+  .sol-sum { margin: 0; font-size: 18px; line-height: 1.65; color: var(--k-ink); }
+  .sol-points { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .sol-points li { position: relative; padding-inline-start: 30px; font-size: 16px; line-height: 1.5; font-weight: 600; }
+  .sol-points li::before { content: ""; position: absolute; inset-inline-start: 0; top: 0.14em; width: 20px; height: 20px; border: 2px solid var(--k-ink); border-radius: 50%; background: var(--k-paper) url("/assets/icons/check.svg") center / 12px no-repeat; }
+  /* The starting price and the way in, on one row. */
+  .sol-foot { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+  .sol-price { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 600; color: #33404a; }
+  .sol-price b { font-family: var(--k-font-serif); font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; color: var(--k-ink); }
+  :global(html[dir="rtl"]) .sol-price b { font-family: "Newsreader", Georgia, serif; }
 
-  /* A project tile: screenshot on top, the story underneath. */
-  .case-card {
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    background: var(--k-paper);
-    color: var(--k-ink);
-    text-decoration: none;
-  }
-  /* The window parts sit flush: no inherited flow spacing between them. */
-  .case-card > :global(*) { margin: 0; }
-  .case-chrome {
-    height: 34px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 14px;
-    border-bottom: 2px solid var(--k-ink);
-  }
-  .case-chrome i { width: 11px; height: 11px; border-radius: 50%; background: var(--k-peach); }
-  .case-chrome i:nth-child(2) { background: var(--k-butter); }
-  .case-chrome i:nth-child(3) { background: var(--k-mint); }
-  .case-card :global(.case-shot) {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1200 / 1252;
-    object-fit: cover;
-    object-position: top right;
-    border-bottom: 2px solid var(--k-ink);
-  }
-  /* Slides tile: the same shape as the screenshot tiles. The dots are only an
-     indicator here (the whole tile is a link). */
-  .case-card :global(.case-slides) {
-    display: block;
-    aspect-ratio: 1200 / 1252;
-    border-bottom: 2px solid var(--k-ink);
-  }
-  /* The product's character stands in the picture's lower corner, as the
-     phone does on the debt-collection tile. */
-  .case-slides-wrap { position: relative; display: block; }
-  .case-slides-wrap :global(.case-mascot) { position: absolute; bottom: 2px; inset-inline-end: 2%; width: 42%; height: auto; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.18)); pointer-events: none; z-index: 3; }
-  .case-body { display: flex; flex-direction: column; gap: 14px; padding: 26px 28px 28px; }
-  .case-body h2 { margin: 0; font-size: clamp(24px, 2.6vw, 32px); color: var(--k-ink); }
-  .case-body p { margin: 0; font-size: 16px; line-height: 1.6; }
-  .case-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-  .k-tag { background: var(--k-paper); }
-  .k-tag.tag-butter  { background: var(--k-butter); }
-  .k-tag.tag-sky     { background: var(--k-sky); }
-  .k-tag.tag-mint    { background: var(--k-mint); }
-  .k-tag.tag-apricot { background: var(--k-apricot); }
-  .k-tag.tag-lilac   { background: var(--k-lilac); }
-  .k-tag.tag-peach   { background: var(--k-peach); }
+  /* The picture: a window, with the product's companion over its lower corner. */
+  .sol-shot { display: block; min-width: 0; }
+  .sol-stage { position: relative; }
+  .stage-win { display: block; }
+  .sol-stage :global(.stage-phone) { position: absolute; inset-inline-end: -5%; bottom: -8%; width: 34%; max-width: 260px; }
+  .sol-stage :global(.stage-bear) { position: absolute; inset-inline-end: -8%; bottom: -7%; width: 46%; max-width: 300px; height: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.18)); pointer-events: none; }
 
-  /* The dashboard fills the tile like the other tiles' screenshot (same
-     1200×1252 shape), with the phone over its lower corner. */
-  .case-stage {
-    position: relative;
-    display: block;
-    aspect-ratio: 1200 / 1252;
-    border-bottom: 2px solid var(--k-ink);
-  }
-  .case-stage :global(.case-stage-dash) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top;
-  }
-  .case-stage :global(.case-stage-phone) {
-    position: absolute;
-    bottom: 4%;
-    inset-inline-end: 4%;
-    width: 36%;
-  }
+  /* The Medical Bear's screen: night sky, chalk text, as on its own page. */
+  .sol-dark { color: var(--k-chalk); }
+  .sol-dark h2, .sol-dark .sol-sum, .sol-dark .sol-price b { color: var(--k-chalk); }
+  .sol-dark .sol-kind, .sol-dark .sol-price { color: var(--k-chalk-muted); }
+  .sol-dark :global(.widget) { border-color: var(--k-chalk); box-shadow: 6px 6px 0 -2px var(--k-board), 6px 6px 0 0 var(--k-chalk-dim); }
 
-  .case-shot-placeholder {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    border-bottom: 2px solid var(--k-ink);
-    opacity: 0.35;
-  }
-  .case-more {
-    margin-top: 4px;
-    font-weight: 600;
-    text-decoration: underline;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 5px;
-  }
-
-  /* The empty slot for the next project. */
-  .case-next {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 40px 32px;
-    text-align: center;
-    border-style: dashed;
-    box-shadow: none;
-    background: transparent;
-    color: var(--k-ink);
-    text-decoration: none;
-  }
-  .next-title { font-family: var(--k-font-serif); font-size: 30px; font-weight: 700; }
-  .next-text { max-width: 30ch; font-size: 16px; line-height: 1.6; color: var(--k-ink-muted); }
-  .next-link { margin-top: 6px; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
-  .case-next:hover { background: color-mix(in srgb, var(--k-paper) 70%, transparent); }
-  .case-next:hover .next-link { text-decoration-color: var(--k-sky); }
-
-  @media (max-width: 900px) {
-    .cases-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  @media (max-width: 1055px) {
+    .sol-grid, .sol-flip { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+    .sol-flip .sol-text { order: 0; }
+    .sol-shot { width: 100%; max-width: 560px; justify-self: center; }
+    .sol-stage :global(.stage-phone) { inset-inline-end: -2%; }
+    .sol-stage :global(.stage-bear) { inset-inline-end: 0; bottom: -5%; width: 40%; }
   }
   @media (max-width: 672px) {
     .container { padding: 0 var(--k-gutter-mobile); }
-    .work-list { padding: 40px 0 64px; }
-    .case-body { padding: 20px; }
-    .case-next { padding: 32px 20px; }
+    .sol { padding: 56px 0 72px; }
+    .sol h2 { font-size: 38px; }
+    .sol-sum { font-size: 16.5px; }
+    .sol-points li { font-size: 15.5px; }
+    .sol-price b { font-size: 34px; }
+    .sol-jump a { font-size: 15px; min-height: 40px; }
   }
 </style>

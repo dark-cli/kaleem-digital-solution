@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import ScreenFlow from "../../components/ScreenFlow.astro";
 import { CONTACT } from "../../consts";
 import { currentLocale, localizedHref } from "../../lib/i18n";
 
@@ -57,7 +58,7 @@ const socials = [
 ---
 
 <BaseLayout title={T.title} description={T.description}>
-  <section class="contact-hero bg-lilac">
+  <section class="contact-hero bg-lilac" data-screen>
     <div class="container">
       <span class="eyebrow">{T.eyebrow}</span>
       <h1 class="contact-h1">{T.h1}<br />{T.h1b}</h1>
@@ -65,9 +66,9 @@ const socials = [
     </div>
   </section>
 
-  <section class="contact-actions">
+  <section class="contact-actions" data-screen>
     <div class="container">
-      <div class="actions-grid">
+      <div class="actions-grid" data-rv-group>
         <a class="sk action bg-mint" href={`tel:${CONTACT.phones[0].replace(/\s/g, "")}`}>
           <span class="action-label">{T.callLabel}</span>
           <span class="action-value"><bdi>{CONTACT.phones[0]}</bdi></span>
@@ -81,7 +82,7 @@ const socials = [
           <span class="action-value">{(isAr ? CONTACT.offices.ar : CONTACT.offices.en).join(" · ")}</span>
         </a>
       </div>
-      <div class="actions-grid emails-grid">
+      <div class="actions-grid emails-grid" data-rv-group>
         <a class="sk action bg-sky" href={`mailto:${CONTACT.emails.sales}`}>
           <span class="action-label">{T.salesLabel}</span>
           <span class="action-value">{CONTACT.emails.sales}</span>
@@ -98,7 +99,7 @@ const socials = [
     </div>
   </section>
 
-  <section class="contact-cta">
+  <section class="contact-cta" data-screen>
     <div class="container">
       <div class="sk audit-card bg-paper">
         <h2>{T.bookAudit}</h2>
@@ -110,7 +111,7 @@ const socials = [
     </div>
   </section>
 
-  <section class="contact-social bg-paper-2">
+  <section class="contact-social bg-paper-2" data-screen>
     <div class="container">
       <h2>{T.followHead}</h2>
       <ul class="social-list">
@@ -124,6 +125,9 @@ const socials = [
       </ul>
     </div>
   </section>
+  <!-- The page piece by piece: parts rise in on scroll, the side menu marks the section in view. -->
+  <ScreenFlow stops={[]} label={isAr ? "أقسام الصفحة" : "Page sections"} />
+
 </BaseLayout>
 
 <style>

@@ -1,7 +1,8 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import ScreenFlow from "../../components/ScreenFlow.astro";
 import KaleemLogo from "../../components/KaleemLogo.astro";
-import { currentLocale } from "../../lib/i18n";
+import { currentLocale, localizedHref } from "../../lib/i18n";
 
 export async function getStaticPaths() {
   return [{ params: { locale: "en" } }, { params: { locale: "ar" } }];
@@ -82,10 +83,15 @@ const values = [
 ];
 ---
 
-<BaseLayout title={T.title} description={T.description}>
+<BaseLayout title={T.title} description={T.description} footerCta={{
+  headline: isAr ? "تقنية تملكها، من أناس تصل إليهم." : "Technology you own, from people you can reach.",
+  text: isAr ? "نعمل من البصرة وبغداد، بالعربية والإنجليزية." : "We work from Basra and Baghdad, in Arabic and English.",
+  primary: { label: isAr ? "احجز تقييماً مجانياً" : "Book a free audit", href: localizedHref("/audit/", locale) },
+  secondary: { label: isAr ? "تواصل معنا" : "Talk to us", href: localizedHref("/contact/", locale) },
+}}>
   <!-- ─── HERO: the mission on one side; on the other the name itself is
        the picture (the logo lockup), its meaning, and three plain facts. ─── -->
-  <section class="ab-hero bg-peach">
+  <section class="ab-hero bg-peach sf-screen sf-top" data-screen>
     <div class="container ab-grid">
       <div class="ab-text">
         <span class="ab-eyebrow">{T.eyebrow}</span>
@@ -104,7 +110,7 @@ const values = [
     </div>
   </section>
 
-  <section class="about-story">
+  <section class="about-story sf-screen" id="story" data-screen>
     <div class="container">
       <div class="story-grid">
         <h2>{T.storyHead}</h2>
@@ -117,10 +123,10 @@ const values = [
     </div>
   </section>
 
-  <section class="about-values bg-paper-2">
+  <section class="about-values bg-paper-2 sf-screen" id="values" data-screen>
     <div class="container">
       <h2 class="values-h2">{T.valuesHead}</h2>
-      <div class="values-grid">
+      <div class="values-grid" data-rv-group>
         {values.map((v) => (
           <div class={`sk ${v.bg} value-card`}>
             <h3>{v.t}</h3>
@@ -130,6 +136,9 @@ const values = [
       </div>
     </div>
   </section>
+
+  <!-- The page piece by piece: parts rise in on scroll, the side menu marks the section in view. -->
+  <ScreenFlow stops={[{ id: "story", label: isAr ? "قصتنا" : "Our story" }, { id: "values", label: isAr ? "قيمنا" : "Our values" }]} label={isAr ? "أقسام الصفحة" : "Page sections"} />
 
 </BaseLayout>
 

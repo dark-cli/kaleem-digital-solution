@@ -11,7 +11,8 @@
  * (arrows carry .flip-rtl).
  */
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import { currentLocale } from "../../../lib/i18n";
+import ScreenFlow from "../../../components/ScreenFlow.astro";
+import { currentLocale, localizedHref } from "../../../lib/i18n";
 import { SERVICE_BG, SERVICE_ICON } from "../../../data/services";
 
 export function getStaticPaths() {
@@ -141,15 +142,20 @@ const RECEIVE_ICONS = [ICON.key, ICON.code, ICON.globe, ICON.doc, ICON.team];
 const ARROW = `<path d="M4 13c10-3 20 2 30-1s14-1 20-0M44 5l11 7l-11 8" fill="none" stroke="#1f1f1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>`;
 ---
 
-<BaseLayout title={T.title} description={T.description}>
+<BaseLayout title={T.title} description={T.description} footerCta={{
+  headline: isAr ? "طريقة واحدة، أياً كان نظامك." : "One method, whatever the system.",
+  text: isAr ? "أخبرنا بما تعمل عليه اليوم، ونخبرك بما يلزم ليصبح ملكاً لك." : "Tell us what you run today, and we'll tell you what it would take to make it yours.",
+  primary: { label: isAr ? "احجز تقييماً مجانياً" : "Book a free audit", href: localizedHref("/audit/", locale) },
+  secondary: { label: isAr ? "تواصل معنا" : "Talk to us", href: localizedHref("/contact/", locale) },
+}}>
   <!-- ─── HERO: headline + clickable index of the six services ─── -->
-  <section class="svc-hero bg-paper-2">
+  <section class="svc-hero bg-paper-2 sf-screen sf-top" data-screen>
     <div class="container hero-grid">
       <div class="hero-text">
         <h1>{T.h1a}<br />{T.h1b}</h1>
         <p class="hero-lede">{T.lede}</p>
       </div>
-      <nav class="tiles" aria-label={T.navLabel}>
+      <nav class="tiles" aria-label={T.navLabel} data-rv-group>
         {TILES.map((t) => (
           <a class={`tile lift ${SERVICE_BG[t.id]}`} href={`#${t.id}`}>
             <svg class="ico" width="40" height="40" viewBox="0 0 32 32" aria-hidden="true" set:html={SERVICE_ICON[t.id]}></svg>
@@ -161,10 +167,10 @@ const ARROW = `<path d="M4 13c10-3 20 2 30-1s14-1 20-0M44 5l11 7l-11 8" fill="no
   </section>
 
   <!-- ─── ONE METHOD: five steps ─── -->
-  <section class="method">
+  <section class="method sf-screen" id="method" data-screen>
     <div class="container">
       <h2 class="sec-h2">{T.methodHead}</h2>
-      <ol class="steps">
+      <ol class="steps" data-rv-group>
         {T.steps.map((s, i) => (
           <li class="step">
             <div class="step-row">
@@ -185,7 +191,7 @@ const ARROW = `<path d="M4 13c10-3 20 2 30-1s14-1 20-0M44 5l11 7l-11 8" fill="no
   </section>
 
   <!-- ─── SERVICES ─── -->
-  <section class="services">
+  <section class="services" id="all" data-screen>
     <div class="container services-stack">
 
       <!-- The Jailbreak — full width, signature -->
@@ -229,7 +235,7 @@ const ARROW = `<path d="M4 13c10-3 20 2 30-1s14-1 20-0M44 5l11 7l-11 8" fill="no
         </div>
       </article>
 
-      <div class="svc-grid">
+      <div class="svc-grid" data-rv-group>
         <!-- Websites -->
         <article id="websites" class={`card svc ${SERVICE_BG.websites}`}>
           <div class="art art-scale" aria-hidden="true">
@@ -440,6 +446,9 @@ const ARROW = `<path d="M4 13c10-3 20 2 30-1s14-1 20-0M44 5l11 7l-11 8" fill="no
     </div>
   </section>
 
+
+  <!-- The page piece by piece: parts rise in on scroll, the side menu marks the section in view. -->
+  <ScreenFlow stops={[{ id: "method", label: isAr ? "طريقة واحدة" : "One method" }, ...TILES.map((t) => ({ id: t.id as string, label: t.name }))]} label={isAr ? "أقسام الصفحة" : "Page sections"} />
 
 </BaseLayout>
 
@@ -815,6 +824,16 @@ const ARROW = `<path d="M4 13c10-3 20 2 30-1s14-1 20-0M44 5l11 7l-11 8" fill="no
   }
   .receive .ico { flex-shrink: 0; }
 
+
+  /* ─── Two services per screen (wide, tall-enough windows): the cards stay
+     side by side, and each row is about a window tall (never stretched past
+     what its content can fill), its content centred. ─── */
+  @media (min-width: 1056px) and (min-height: 660px) {
+    .services { padding-top: 32px; }
+    .services-stack, .svc-grid { gap: 32px; }
+    .svc { scroll-margin-top: 116px; }
+    .svc-grid .svc { min-height: min(calc(100svh - 92px - 48px), 700px); justify-content: center; }
+  }
 
   /* ─── Responsive ─── */
   @media (max-width: 1055px) {

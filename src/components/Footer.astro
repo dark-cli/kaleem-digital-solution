@@ -138,6 +138,39 @@ const offices = (isAr ? CONTACT.offices.ar : CONTACT.offices.en).join(" · ");
   </div>
 </footer>
 
+<script is:inline>
+  // When the footer has risen to meet the header, the header's links and
+  // buttons step aside: the footer carries the same ones, and the two
+  // together are one sky. They come back on scrolling up.
+  (function () {
+    var on = null;
+    function init() {
+      if (on) window.removeEventListener("scroll", on);
+      var footer = document.querySelector("footer.footer"), header = document.querySelector(".site-header");
+      document.documentElement.classList.remove("at-footer");
+      if (!footer || !header) return;
+      var tick = false;
+      on = function () {
+        if (tick) return; tick = true;
+        requestAnimationFrame(function () {
+          tick = false;
+          document.documentElement.classList.toggle("at-footer", footer.getBoundingClientRect().top <= header.offsetHeight + 24);
+        });
+      };
+      window.addEventListener("scroll", on, { passive: true });
+      window.addEventListener("resize", on, { passive: true });
+      on();
+    }
+    document.addEventListener("astro:page-load", init);
+    init();
+  })();
+</script>
+
+<style is:global>
+  .site-header > * { transition: opacity 260ms ease, visibility 0s linear 0s; }
+  html.at-footer .site-header > *:not(canvas) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 260ms ease, visibility 0s linear 260ms; }
+</style>
+
 <style>
   /* Pages end straight into the footer: it is their call to action.
      At least one screen tall minus the sticky header (never shorter

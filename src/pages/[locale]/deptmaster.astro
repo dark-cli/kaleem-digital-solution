@@ -1362,7 +1362,10 @@ const ICONS: Record<string, string> = {
   /* ─── One screen per idea (wide, tall-enough windows) ─── */
   .dm-sec { scroll-margin-top: 92px; }
   @media (min-width: 901px) and (min-height: 660px) {
-    .dm-screen { min-height: calc(100svh - 92px); display: flex; align-items: center; padding: 64px 0; }
+    /* Taller than the window, the content in the middle (see ScreenFlow): the
+       section's colour fills the window while its content crosses the middle. */
+    .dm-screen[id] { scroll-margin-top: calc(92px - 17svh); }
+    .dm-screen { min-height: calc(100svh - 92px + 34svh); display: flex; align-items: center; padding: 64px 0; }
     .dm-screen > .container { width: 100%; }
     .dm-screen-half { min-height: 60svh; }
     .dm-hero { min-height: calc(100svh - 92px - 190px); display: flex; align-items: center; }

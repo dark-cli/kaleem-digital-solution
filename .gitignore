@@ -50,3 +50,7 @@ scripts/ar-staging/Neurosurgeon consultant website design.zip
 # Fonts the logo tools download (design/logo/tools/masters.py)
 design/logo/tools/fonts/
 design/logo/tools/__pycache__/
+
+# Background music for local preview only. The recording is a commercial
+# release (not ours to publish), so it stays out of the repository.
+public/assets/audio/*.mp3

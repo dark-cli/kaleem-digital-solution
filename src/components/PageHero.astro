@@ -18,7 +18,7 @@ interface Props {
 const { eyebrow, title, bg = "bg-sky" } = Astro.props;
 ---
 
-<section class:list={["page-hero", bg]}>
+<section class:list={["page-hero", bg]} data-screen>
   <div class="ph-grid">
     <div class="ph-title">
       {eyebrow && <span class="ph-eyebrow">{eyebrow}</span>}

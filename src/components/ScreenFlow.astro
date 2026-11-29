@@ -1,0 +1,198 @@
+---
+/**
+ * ScreenFlow — a page presented piece by piece (the product pages' pattern,
+ * shared). Put it once inside a page, then mark the page up:
+ *
+ *   <section data-screen>           its parts rise into place when reached
+ *                                   and leave again when scrolled back up past
+ *   class="sf-screen"               on a section: at least one window tall,
+ *                                   its content centred (wide screens only)
+ *   class="sf-screen sf-top"        the page's hero: exactly one window tall
+ *   class="sf-tall"                 the same height on a block that is already
+ *                                   a grid or flex box (keeps its own layout)
+ *   data-rv-group                   on a list or grid: its children rise one
+ *                                   after another instead of all at once
+ *   id + a `stops` entry            a dot for that section in the side menu
+ *
+ * Nothing is hidden without the script, and nothing moves for people who ask
+ * for reduced motion. On small screens a line along the bottom shows how far
+ * down the page you are in place of the side menu.
+ */
+interface Props {
+  /** The side menu: one dot per section id, in page order. */
+  stops?: { id: string; label: string }[];
+  /** Accessible name for the side menu. */
+  label?: string;
+}
+const { stops = [], label = "Page sections" } = Astro.props;
+---
+
+{stops.length > 0 && (
+  <nav class="sf-dots" aria-label={label}>
+    {stops.map((n) => (
+      <a href={`#${n.id}`} data-sf-dot={n.id}><span class="sf-dot-lbl">{n.label}</span><span class="sf-dot" aria-hidden="true"></span></a>
+    ))}
+  </nav>
+)}
+<span class="sf-progress" aria-hidden="true" data-sf-progress></span>
+
+<script is:inline>
+  (function () {
+    var ios = [], onScroll = null;
+    function clean() {
+      ios.forEach(function (o) { o.disconnect(); }); ios = [];
+      if (onScroll) { window.removeEventListener("scroll", onScroll); onScroll = null; }
+    }
+    function init() {
+      clean();
+      var screens = document.querySelectorAll("[data-screen]");
+      if (!screens.length || !("IntersectionObserver" in window)) return;
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        // Scrolling down brings a part in, one after another. Scrolling back
+        // up takes it out again, at once, while it is still in the lower part
+        // of the window so the leaving is seen. What has gone off the top
+        // stays, so nothing is blank on the way back.
+        var show = function (el) { el.style.transitionDelay = el.getAttribute("data-rv-delay") || "0ms"; el.classList.add("sf-in"); };
+        var gone = function (el) { el.style.transitionDelay = "0ms"; el.classList.remove("sf-in"); };
+        var io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) show(e.target); else if (e.boundingClientRect.top > 0) gone(e.target); });
+        }, { rootMargin: "0px 0px -10% 0px", threshold: 0.05 });
+        var out = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (e.isIntersecting) { e.target.setAttribute("data-rv-up", ""); show(e.target); return; }
+            // Only a part that had risen above this line leaves when it drops below it again.
+            if (e.boundingClientRect.top <= 0 || !e.target.hasAttribute("data-rv-up")) return;
+            e.target.removeAttribute("data-rv-up");
+            gone(e.target);
+          });
+        }, { rootMargin: "0px 0px -30% 0px" });
+        ios.push(io, out);
+        var hide = function (el, n) {
+          var t = el.tagName;
+          if (t === "SCRIPT" || t === "STYLE" || t === "NOSCRIPT" || t === "CANVAS") return;
+          el.classList.add("sf-rv");
+          el.setAttribute("data-rv-delay", Math.min(n, 6) * 90 + "ms");
+          io.observe(el);
+          out.observe(el);
+        };
+        var walk = function (el, n) {
+          if (getComputedStyle(el).display === "contents") { [].forEach.call(el.children, walk); return; }
+          var g = el.matches("[data-rv-group]") ? el : el.querySelector("[data-rv-group]");
+          if (g) { [].forEach.call(g.children, hide); return; }
+          hide(el, n);
+        };
+        screens.forEach(function (sc) {
+          var boxes = sc.querySelectorAll(":scope > .container");
+          if (!boxes.length) boxes = [sc];
+          [].forEach.call(boxes, function (c) { [].forEach.call(c.children, walk); });
+        });
+      }
+      var dots = document.querySelectorAll("[data-sf-dot]");
+      if (dots.length) {
+        var light = function (id) {
+          dots.forEach(function (d) {
+            var on = d.getAttribute("data-sf-dot") === id;
+            d.classList.toggle("on", on);
+            if (on) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
+          });
+        };
+        var spy = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) light(e.target.id); });
+        }, { rootMargin: "-45% 0px -45% 0px" });
+        ios.push(spy);
+        dots.forEach(function (d) { var t = document.getElementById(d.getAttribute("data-sf-dot")); if (t) spy.observe(t); });
+        if (!screens[0].id) spy.observe(screens[0]); // above the first stop no dot is lit
+      }
+      var bar = document.querySelector("[data-sf-progress]");
+      if (bar) {
+        var tick = false;
+        onScroll = function () {
+          if (tick) return; tick = true;
+          requestAnimationFrame(function () {
+            tick = false;
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ")";
+          });
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+      }
+    }
+    document.addEventListener("astro:page-load", init);
+    document.addEventListener("astro:before-swap", clean);
+    init();
+  })();
+</script>
+
+<style is:global>
+  /* Set by the script on the parts of each screen. */
+  .sf-rv { opacity: 0; transform: translateY(26px); transition: opacity 620ms ease, transform 620ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .sf-rv.sf-in { opacity: 1; transform: none; }
+
+  /* One screen per idea (wide, tall-enough windows). */
+  [data-screen][id] { scroll-margin-top: 92px; }
+  @media (min-width: 1001px) and (min-height: 660px) {
+    /* Each screen is taller than the window by --sf-extra, its content in
+       the middle: while the content crosses the middle of the window, the
+       section's colour fills the whole window, and the sections sit further
+       apart. A jump from the side menu lands with the content centred. */
+    :root { --sf-extra: 34svh; }
+    .sf-screen { min-height: calc(100svh - 92px + var(--sf-extra)); display: grid; align-content: center; }
+    .sf-screen > * { min-width: 0; }
+    .sf-tall { min-height: calc(100svh - 92px + var(--sf-extra)); align-content: center; }
+    /* A page's first screen (its hero) stays exactly one window tall. */
+    .sf-screen.sf-top { min-height: calc(100svh - 92px); }
+    .sf-screen[id], .sf-tall[id] { scroll-margin-top: calc(92px - var(--sf-extra) / 2); }
+  }
+
+  /* The side menu */
+  .sf-dots {
+    position: fixed;
+    inset-inline-end: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 6px;
+    border: 2px solid var(--k-ink);
+    border-radius: 999px;
+    background: var(--k-paper);
+  }
+  .sf-dots a { position: relative; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--k-ink); text-decoration: none; }
+  .sf-dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--k-ink); background: transparent; transition: transform 200ms ease, background-color 200ms ease; }
+  .sf-dots a.on .sf-dot { background: var(--k-ink); transform: scale(1.35); }
+  .sf-dots a:hover .sf-dot, .sf-dots a:focus-visible .sf-dot { background: var(--k-butter); }
+  .sf-dot-lbl {
+    position: absolute;
+    inset-inline-end: 30px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 4px 10px;
+    border: 2px solid var(--k-ink);
+    border-radius: 999px;
+    background: var(--k-butter);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+  .sf-dots a:hover .sf-dot-lbl, .sf-dots a:focus-visible .sf-dot-lbl { opacity: 1; }
+  @media (min-width: 1100px) { .sf-dots { display: flex; } }
+  .sf-progress {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    height: 4px;
+    background: var(--k-butter);
+    border-top: 1px solid var(--k-ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  html[dir="rtl"] .sf-progress { transform-origin: right center; }
+  @media (min-width: 1100px) { .sf-progress { display: none; } }
+</style>

@@ -7,6 +7,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import ImageLayout from "../components/ImageLayout.astro";
 import StarfieldControls from "../components/StarfieldControls.astro";
+import AmbientSound from "../components/AmbientSound.astro";
 import { currentLocale } from "../lib/i18n";
 
 interface Props {
@@ -53,6 +54,7 @@ const isProduction = !NON_PROD_BRANCHES.has(cfBranch);
     </main>
     <Footer cta={footerCta} />
     <StarfieldControls />
+    <AmbientSound />
     <ImageLayout />
 
     <!-- Progressive HD-image swap. Any <img data-hires="…"> gets its source
