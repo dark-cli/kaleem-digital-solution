@@ -78,7 +78,14 @@ const { stops = [], label = "Page sections" } = Astro.props;
         var walk = function (el, n) {
           if (getComputedStyle(el).display === "contents") { [].forEach.call(el.children, walk); return; }
           var g = el.matches("[data-rv-group]") ? el : el.querySelector("[data-rv-group]");
-          if (g) { [].forEach.call(g.children, hide); return; }
+          if (g) {
+            // A row that scrolls sideways (the phone card rows) rises as one
+            // piece: its cards off to the side must not hide and reappear as
+            // they are swiped, and a card moving on its own gets clipped.
+            var ox = getComputedStyle(g).overflowX;
+            if (ox === "auto" || ox === "scroll") hide(g, n); else [].forEach.call(g.children, hide);
+            return;
+          }
           hide(el, n);
         };
         screens.forEach(function (sc) {

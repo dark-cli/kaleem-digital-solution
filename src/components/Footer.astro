@@ -150,7 +150,9 @@ const offices = (isAr ? CONTACT.offices.ar : CONTACT.offices.en).join(" · ");
       document.documentElement.classList.remove("at-footer");
       if (!footer || !header) return;
       // The footer fills the window under the header, whatever the header's height.
-      var measure = function () { document.documentElement.style.setProperty("--k-hdr", header.offsetHeight + "px"); };
+      // On phones the header slides away while scrolling down, so there the footer takes the whole window.
+      var phone = window.matchMedia("(max-width: 671px)");
+      var measure = function () { document.documentElement.style.setProperty("--k-hdr", (phone.matches ? 0 : header.offsetHeight) + "px"); };
       measure();
       window.addEventListener("resize", measure, { passive: true });
       var tick = false;

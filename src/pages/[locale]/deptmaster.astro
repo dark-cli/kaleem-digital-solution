@@ -898,7 +898,14 @@ const ICONS: Record<string, string> = {
         var walk = function (el, n) {
           if (getComputedStyle(el).display === "contents") { [].forEach.call(el.children, walk); return; }
           var g = el.matches(GROUPS) ? el : el.querySelector(GROUPS);
-          if (g) { [].forEach.call(g.children, hide); return; }
+          if (g) {
+            // A row that scrolls sideways (the phone card rows) rises as one
+            // piece: its cards off to the side must not hide and reappear as
+            // they are swiped, and a card moving on its own gets clipped.
+            var ox = getComputedStyle(g).overflowX;
+            if (ox === "auto" || ox === "scroll") hide(g, n); else [].forEach.call(g.children, hide);
+            return;
+          }
           hide(el, n);
         };
         screens.forEach(function (sc) {
@@ -1502,8 +1509,10 @@ const ICONS: Record<string, string> = {
     /* The plans: one card at a time, swiped sideways, the next one peeking in. */
     .plans {
       max-width: none;
-      margin: 28px calc(-1 * var(--k-gutter-mobile)) 0;
-      padding: 4px var(--k-gutter-mobile) 14px;
+      margin: 20px calc(-1 * var(--k-gutter-mobile)) 0;
+      padding: 10px var(--k-gutter-mobile) 16px;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       gap: 14px;
       overflow-x: auto;

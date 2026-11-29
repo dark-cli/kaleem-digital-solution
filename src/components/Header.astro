@@ -167,6 +167,44 @@ const ctaLabel = locale === "ar" ? "احجز تقييماً مجانياً" : "B
   })();
 </script>
 
+<script is:inline>
+  // Phones: the bar slides away while the page is scrolled down, leaving the
+  // whole screen to the page, and slides back the moment the page is scrolled
+  // up (or reaches the top). Wider screens keep it in place (the class has no
+  // effect there).
+  (function () {
+    var on = null;
+    function init() {
+      if (on) window.removeEventListener("scroll", on);
+      var header = document.querySelector(".site-header");
+      if (!header) return;
+      header.classList.remove("is-away");
+      var last = window.scrollY, tick = false;
+      on = function () {
+        if (tick) return; tick = true;
+        requestAnimationFrame(function () {
+          tick = false;
+          var y = window.scrollY, d = y - last;
+          if (Math.abs(d) < 6) return;
+          header.classList.toggle("is-away", d > 0 && y > 120);
+          last = y;
+        });
+      };
+      window.addEventListener("scroll", on, { passive: true });
+    }
+    document.addEventListener("astro:page-load", init);
+    init();
+  })();
+</script>
+
+<style is:global>
+  @media (max-width: 671px) {
+    .site-header { transition: transform 260ms ease; }
+    .site-header.is-away { transform: translateY(-100%); }
+  }
+  @media (max-width: 671px) and (prefers-reduced-motion: reduce) { .site-header { transition: none; } }
+</style>
+
 <style>
   /* ─── Header shell ────────────────────────────────────────── */
   .site-header {
@@ -427,6 +465,9 @@ const ctaLabel = locale === "ar" ? "احجز تقييماً مجانياً" : "B
     .header-row {
       padding: 0 var(--k-gutter-mobile);
     }
+    /* A slimmer bar on phones: less padding, a smaller logo. */
+    .site-header { padding: 10px 0; }
+    .site-logo :global(svg) { height: 34px; width: auto; }
   }
 </style>
 
