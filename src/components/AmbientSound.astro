@@ -3,8 +3,8 @@
  * AmbientSound — quiet background music with a mute button in the bottom
  * corner. Browsers do not let a page start sound by itself, so the music
  * starts on the visitor's first click or key press, very low, and loops. It
- * eases in, and after 4 seconds without scrolling or touching it eases out
- * slowly (8 seconds) and pauses until the next movement. The
+ * eases in and keeps playing; it stops at once when the page goes to the
+ * background and eases back in on return. The
  * button mutes it; the choice is remembered. The player lives on the window,
  * outside the page's elements, so it keeps playing from page to page.
  * If the audio file is missing, the button never shows.
@@ -40,18 +40,17 @@ const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموس
   // the other language) it picks up where it was, on the next click if the
   // browser asks for one.
   //
-  // The music follows the visitor: it eases in when they scroll, touch or
-  // type, and after 4 seconds with the page still and untouched it begins a
-  // long, slow ease out (8 seconds) and then pauses, to ease back in at the
-  // next movement.
+  // The music eases in and then keeps playing. It stops only when the page
+  // goes to the background (at once) or the visitor mutes it, and eases back
+  // in when they return.
   (function () {
     var KEY = "kaleem-sound-2", POS = "kaleem-sound-at";
-    var IDLE_MS = 4000, FADE_IN = 2600, FADE_OUT = 8000, FADE_MUTE = 500;
+    var FADE_IN = 2600, FADE_MUTE = 500;
     var A = window.__kaleemAmb;
     function els() { var root = document.querySelector("[data-amb]"); return root ? { root: root, btn: root.querySelector("button") } : null; }
     function paint() {
       var e = els(); if (!e || !A) return;
-      // "On" is what the visitor chose, also while the music rests between movements.
+      // "On" is what the visitor chose, also while the page is in the background.
       var on = !!A.audio && A.want;
       e.root.hidden = !A.ok;
       e.root.classList.toggle("is-playing", on);
@@ -76,17 +75,17 @@ const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموس
       fade(A.level, FADE_IN);
     }
     function easeOut(ms) { var a = A.audio; if (a.paused) return; fade(0, ms, function () { a.pause(); }); }
-    // Any movement: keep (or bring back) the music, and restart the count.
+    // Start the music, or bring it back, if it should be playing and is not.
+    // Called on any movement too, because a browser may refuse to start
+    // sound until the visitor has clicked, touched or typed.
     function active() {
       if (!A || !A.audio || !A.want || document.hidden) return;
-      clearTimeout(A.idle);
-      A.idle = setTimeout(function () { A.resting = true; easeOut(FADE_OUT); }, IDLE_MS);
       if (A.resting || A.audio.paused) { A.resting = false; easeIn(); }
     }
     function bind() {
       var e = els(); if (!e) return;
       if (!A) {
-        A = window.__kaleemAmb = { ok: false, want: true, audio: null, level: 0.015, raf: 0, idle: 0, resting: false };
+        A = window.__kaleemAmb = { ok: false, want: true, audio: null, level: 0.015, raf: 0, resting: false };
         try { A.want = localStorage.getItem(KEY) !== "off"; } catch (err) {}
         var src = e.root.getAttribute("data-src");
         A.level = Number(e.root.getAttribute("data-volume")) || 0.015;
@@ -123,12 +122,12 @@ const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموس
           // Leaving the page (another app, another tab, the screen locked, the
           // browser closed) stops the music at once, with no fade: a hidden
           // page's timers are slowed, so a fade could linger. It comes back,
-          // eased in, at the first movement after the visitor returns.
+          // eased in, when the visitor returns.
           var stopNow = function () {
-            cancelAnimationFrame(A.raf); clearTimeout(A.idle);
+            cancelAnimationFrame(A.raf);
             a.pause(); a.volume = 0; A.resting = true;
           };
-          document.addEventListener("visibilitychange", function () { if (document.hidden) stopNow(); });
+          document.addEventListener("visibilitychange", function () { if (document.hidden) stopNow(); else active(); });
           window.addEventListener("pagehide", stopNow);
           document.addEventListener("freeze", stopNow);
           active(); // starts straight away where the browser already trusts the site
@@ -140,7 +139,7 @@ const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموس
           if (!A.audio) return;
           A.want = !A.want;
           try { localStorage.setItem(KEY, A.want ? "on" : "off"); } catch (err) {}
-          if (A.want) { A.resting = true; active(); } else { clearTimeout(A.idle); easeOut(FADE_MUTE); }
+          if (A.want) { A.resting = true; active(); } else easeOut(FADE_MUTE);
           paint();
         });
       }
