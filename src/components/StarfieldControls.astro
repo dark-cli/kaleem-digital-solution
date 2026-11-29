@@ -79,8 +79,8 @@
       </label>
 
       <label>
-        <span>Comet every (s) <output id="star-cevery-out">9</output></span>
-        <input type="range" id="star-cevery" min="1" max="40" step="0.5" value="9" />
+        <span>Comets per minute <output id="star-cevery-out">20</output></span>
+        <input type="range" id="star-cevery" min="0" max="90" step="1" value="20" />
       </label>
 
       <label>
@@ -91,6 +91,36 @@
       <label>
         <span>Comet tail <output id="star-ctail-out">220</output></span>
         <input type="range" id="star-ctail" min="20" max="800" step="10" value="220" />
+      </label>
+
+      <label>
+        <span>Meteors <output id="star-met-out">0.9</output></span>
+        <input type="range" id="star-met" min="0" max="1" step="0.05" value="0.9" />
+      </label>
+
+      <label>
+        <span>Meteors per minute <output id="star-mevery-out">3.0</output></span>
+        <input type="range" id="star-mevery" min="0" max="20" step="0.5" value="3" />
+      </label>
+
+      <label>
+        <span>Meteor speed <output id="star-mspeed-out">260</output></span>
+        <input type="range" id="star-mspeed" min="40" max="2000" step="10" value="260" />
+      </label>
+
+      <label>
+        <span>Meteor tail <output id="star-mtail-out">460</output></span>
+        <input type="range" id="star-mtail" min="40" max="1200" step="10" value="460" />
+      </label>
+
+      <label>
+        <span>Meteor size <output id="star-msize-out">2</output></span>
+        <input type="range" id="star-msize" min="0.5" max="6" step="0.1" value="2" />
+      </label>
+
+      <label>
+        <span>Sparks <output id="star-sparks-out">0.7</output></span>
+        <input type="range" id="star-sparks" min="0" max="1" step="0.05" value="0.7" />
       </label>
 
       <label>
@@ -148,6 +178,12 @@
       'uniform float uCometEvery;',    // seconds between comets, per slot
       'uniform float uCometSpeed;',    // device px per second
       'uniform float uCometTail;',     // tail length, device px
+      'uniform float uMeteor;',        // meteor brightness, 0 = none
+      'uniform float uMeteorEvery;',
+      'uniform float uMeteorSpeed;',
+      'uniform float uMeteorTail;',
+      'uniform float uMeteorSize;',    // thickness of head, tail and sparks
+      'uniform float uSparks;',        // 0..1: how many of the 12 sparks fly
 
       // Cheap hash → [0,1)
       'float h11(float p){ return fract(sin(p*127.1)*43758.5453); }',
@@ -183,6 +219,16 @@
       '  if (p < 0.70) return vec3(0.973, 0.788, 0.722);',  // peach
       '  if (p < 0.84) return vec3(0.976, 0.824, 0.682);',  // apricot
       '  return vec3(0.925, 0.933, 0.902);',                // chalk
+      '}',
+
+      // Every spark takes a bright colour of its own.
+      'vec3 sparkColor(float p){',
+      '  if (p < 0.17) return vec3(1.0, 0.85, 0.35);',   // gold
+      '  if (p < 0.34) return vec3(0.35, 0.75, 1.0);',   // blue
+      '  if (p < 0.50) return vec3(0.72, 0.50, 1.0);',   // violet
+      '  if (p < 0.67) return vec3(0.35, 1.0, 0.60);',   // green
+      '  if (p < 0.84) return vec3(1.0, 0.45, 0.60);',   // pink
+      '  return vec3(1.0, 0.62, 0.30);',                 // orange
       '}',
 
       'void main(){',
@@ -244,6 +290,86 @@
       '      }',
       '    }',
       '  }',
+      // Meteors: rarer, slower and heavier than the comets. A bright head
+      // with a halo, a wide tail that cools from white to apricot, and
+      // sparks that break off along the way, fall and die out.
+      '  if (uMeteor > 0.0) {',
+      '    vec2 mp = gl_FragCoord.xy + uWorldOffset;',
+      '    for (int i = 0; i < 2; i++) {',
+      '      float fi = float(i) + 5.0;',
+      '      float ms = uDot * uMeteorSize;',
+      // Long enough to enter from above the window and leave it again.
+      '      float dur = (uViewport.x + uViewport.y + uMeteorTail) / uMeteorSpeed;',
+      // Never start the next one before this one (and its sparks) is done.
+      '      float period = max(uMeteorEvery * mix(0.75, 1.25, h11(fi + 21.0)), dur + 2.5);',
+      '      float tt = uTime + h11(fi + 13.0) * period;',
+      '      float k = floor(tt / period);',
+      '      float lt = tt - k * period;',
+      '      if (lt < dur + 2.0) {',                                 // sparks outlive the head
+      '        vec2 seed = vec2(k + 0.5, fi * 31.0);',
+      // It starts above the top edge (often beyond the right corner too),
+      // so it is already falling when it comes into view.
+      '        vec2 start = vec2(mix(0.35, 1.5, h21(seed)) * uViewport.x, uViewport.y + ms * 6.0);',
+      '        float ang = radians(mix(205.0, 235.0, h21(seed + 9.3)));',
+      '        vec2 dir = vec2(cos(ang), sin(ang));',
+      '        vec2 nrm = vec2(-dir.y, dir.x);',
+      '        vec2 rel = mp - (start + dir * uMeteorSpeed * min(lt, dur));',
+      '        float along = dot(rel, -dir);',
+      '        float across = abs(dot(rel, nrm));',
+      '        float env = 1.0 - smoothstep(0.9, 1.0, lt / dur);',
+      '        float r = length(rel);',
+      '        float tl = clamp(along / uMeteorTail, 0.0, 1.0);',
+      // Everything is soft (gaussian falloff, no hard edges) and is ADDED
+      // to the sky as light, so it glows instead of covering.
+      '        float back = smoothstep(-ms * 0.4, ms * 0.4, along);',   // only behind the head
+      '        float fade = pow(1.0 - tl, 1.6) * back;',
+      // Five looks, taken in turn so the colour changes from one meteor
+      // to the next: blue, fire (peach, pink, green), green, pink and
+      // gold. c1..c3 colour the tail from head to tip, `blue` is the glow.
+      '        float kind = mod(k + fi * 2.0, 5.0);',
+      '        vec3 c1 = vec3(0.75, 0.92, 1.0); vec3 c2 = vec3(0.35, 0.68, 1.0); vec3 c3 = vec3(0.55, 0.40, 1.0); vec3 blue = vec3(0.30, 0.62, 1.0);',
+      '        if (kind > 3.5)      { c1 = vec3(1.0, 0.95, 0.70); c2 = vec3(1.0, 0.75, 0.30); c3 = vec3(1.0, 0.40, 0.30); blue = vec3(1.0, 0.68, 0.25); }',
+      '        else if (kind > 2.5) { c1 = vec3(1.0, 0.80, 0.95); c2 = vec3(1.0, 0.40, 0.80); c3 = vec3(0.60, 0.35, 1.0); blue = vec3(1.0, 0.40, 0.78); }',
+      '        else if (kind > 1.5) { c1 = vec3(0.80, 1.0, 0.72); c2 = vec3(0.30, 1.0, 0.55); c3 = vec3(0.20, 0.80, 1.0); blue = vec3(0.25, 1.0, 0.60); }',
+      '        else if (kind > 0.5) { c1 = vec3(1.0, 0.80, 0.55); c2 = vec3(1.0, 0.42, 0.58); c3 = vec3(0.30, 1.0, 0.45); blue = vec3(1.0, 0.52, 0.32); }',
+      '        vec3 tc = mix(vec3(1.0), c1, smoothstep(0.0, 0.16, tl));',
+      '        tc = mix(tc, c2, smoothstep(0.16, 0.48, tl));',
+      '        tc = mix(tc, c3, smoothstep(0.48, 0.95, tl));',
+      // The bright streak: thick at the head, a thread at the far end.
+      '        float w = ms * mix(0.55, 0.10, tl);',
+      '        float streak = exp(-(across * across) / (w * w)) * fade;',
+      // A wide, faint fan of light around it that opens toward the back.
+      '        float fw = ms * mix(1.4, 4.5, tl);',
+      '        float fan = exp(-(across * across) / (fw * fw)) * fade * 0.22;',
+      // The head: a white-hot point inside a blue glow.
+      '        float hot = exp(-(r * r) / (ms * ms * 0.45)) * 1.6;',
+      '        float halo = exp(-r / (ms * 3.2)) * 0.55 + exp(-r / (ms * 9.0)) * 0.16;',
+      '        vec3 light = tc * streak * 1.25 + mix(tc, blue, 0.6) * fan + vec3(1.0, 0.98, 0.95) * hot + blue * halo;',
+      '        col += light * env * uMeteor;',
+      '        if (uSparks > 0.0 && across < uMeteorTail * 0.7) {',
+      '          for (int j = 0; j < 12; j++) {',
+      '            float fj = float(j);',
+      '            if (fj >= uSparks * 12.0) break;',
+      '            vec2 ss = seed + vec2(fj * 3.7, fj * 1.3);',
+      '            float born = dur * (0.08 + 0.8 * (fj + h21(ss)) / 12.0);',
+      '            float age = lt - born;',
+      '            float life = mix(0.9, 2.0, h21(ss + 2.2));',
+      '            if (age > 0.0 && age < life) {',
+      '              float side = h21(ss + 5.1) * 2.0 - 1.0;',
+      '              vec2 vel = dir * uMeteorSpeed * mix(0.05, 0.3, h21(ss + 7.7)) + nrm * side * uMeteorSpeed * 0.14;',
+      '              vec2 sp = start + dir * uMeteorSpeed * born + vel * age + vec2(0.0, -1.0) * uMeteorSpeed * 0.12 * age * age;',
+      '              float q = age / life;',
+      '              float sr = ms * mix(0.30, 0.55, h21(ss + 9.9)) * (1.0 - q * 0.5);',
+      '              float sd = length(mp - sp);',
+      // A soft bright dot with a little glow of its own colour.
+      '              float sa = (exp(-(sd * sd) / (sr * sr)) * 1.3 + exp(-sd / (sr * 2.5)) * 0.25) * (1.0 - q) * (0.7 + 0.3 * sin(age * 22.0 + fj));',
+      '              col += sparkColor(h21(ss + 12.4)) * sa * uMeteor;',
+      '            }',
+      '          }',
+      '        }',
+      '      }',
+      '    }',
+      '  }',
       '  gl_FragColor = vec4(col, 1.0);',
       '}'
     ].join('\n');
@@ -297,6 +423,12 @@
           uCometEvery:  gl.getUniformLocation(p, 'uCometEvery'),
           uCometSpeed:  gl.getUniformLocation(p, 'uCometSpeed'),
           uCometTail:   gl.getUniformLocation(p, 'uCometTail'),
+          uMeteor:      gl.getUniformLocation(p, 'uMeteor'),
+          uMeteorEvery: gl.getUniformLocation(p, 'uMeteorEvery'),
+          uMeteorSpeed: gl.getUniformLocation(p, 'uMeteorSpeed'),
+          uMeteorTail:  gl.getUniformLocation(p, 'uMeteorTail'),
+          uSparks:      gl.getUniformLocation(p, 'uSparks'),
+          uMeteorSize:  gl.getUniformLocation(p, 'uMeteorSize'),
         }
       };
     }
@@ -346,12 +478,15 @@
     const P = {
       speed: 0.38, dot: 5.4, tile: 95,
       colorMix: 0.83, twinkle: 0.5, twdur: 0.9, twfade: 0.51,
-      comet: 0.9, cometEvery: 9, cometSpeed: 900, cometTail: 220,
+      comet: 0.9, cometRate: 20, cometSpeed: 900, cometTail: 220,
+      meteor: 0.9, meteorRate: 3, meteorSpeed: 260, meteorTail: 460, meteorSize: 2, sparks: 0.7,
       dirX: -1, dirY: 1
     };
     // Base drift speed: 60 world-px per second at speed=1. Multiplier
     // applied per frame from the speed slider.
     const BASE_SPEED_PX = 60;
+    // Must match the loop counts in the shader.
+    const COMET_SLOTS = 3, METEOR_SLOTS = 2;
 
     // ── Controls wiring ──
     const root = document.documentElement;
@@ -362,6 +497,7 @@
     const color = $('star-color'), twinkle = $('star-twinkle');
     const twdur = $('star-twdur'), twfade = $('star-twfade');
     const dir = $('star-direction'), reset = $('star-controls-reset');
+    const met = $('star-met'), mevery = $('star-mevery'), mspeed = $('star-mspeed'), mtail = $('star-mtail'), sparks = $('star-sparks'), msize = $('star-msize');
     const comet = $('star-comet'), cevery = $('star-cevery'), cspeed = $('star-cspeed'), ctail = $('star-ctail');
     const toggle = $('star-controls-toggle');
     const outs = {
@@ -379,10 +515,21 @@
       P.twinkle = parseFloat(twinkle.value);
       P.twdur = parseFloat(twdur.value);
       P.twfade = parseFloat(twfade.value);
-      P.comet = parseFloat(comet.value); P.cometEvery = parseFloat(cevery.value);
+      P.comet = parseFloat(comet.value); P.cometRate = parseFloat(cevery.value);
       P.cometSpeed = parseFloat(cspeed.value); P.cometTail = parseFloat(ctail.value);
+      P.meteor = parseFloat(met.value); P.meteorRate = parseFloat(mevery.value);
+      P.meteorSpeed = parseFloat(mspeed.value); P.meteorTail = parseFloat(mtail.value); P.sparks = parseFloat(sparks.value);
+      P.meteorSize = parseFloat(msize.value); $('star-msize-out').textContent = P.meteorSize.toFixed(1);
+      $('star-met-out').textContent = P.meteor.toFixed(2);
+      // A meteor slot cannot start its next meteor before the current one
+      // has crossed, so there is a ceiling; show it when the slider is past it.
+      var mMax = METEOR_SLOTS * 60 / ((window.innerWidth + window.innerHeight + P.meteorTail) / P.meteorSpeed + 2.5);
+      $('star-mevery-out').textContent = P.meteorRate > mMax ? mMax.toFixed(1) + ' (the most at this speed)' : P.meteorRate.toFixed(1);
+      $('star-mspeed-out').textContent = P.meteorSpeed.toFixed(0);
+      $('star-mtail-out').textContent = P.meteorTail.toFixed(0);
+      $('star-sparks-out').textContent = P.sparks.toFixed(2);
       $('star-comet-out').textContent = P.comet.toFixed(2);
-      $('star-cevery-out').textContent = P.cometEvery.toFixed(1);
+      $('star-cevery-out').textContent = P.cometRate.toFixed(0);
       $('star-cspeed-out').textContent = P.cometSpeed.toFixed(0);
       $('star-ctail-out').textContent = P.cometTail.toFixed(0);
       // "Forward ↘" = stars drift down and to the right; "Reverse ↖" = up-left.
@@ -400,7 +547,7 @@
     }
 
     ['input', 'change'].forEach(function (ev) {
-      [speed, dot, tile, color, twinkle, twdur, twfade, dir, comet, cevery, cspeed, ctail].forEach(function (el) {
+      [speed, dot, tile, color, twinkle, twdur, twfade, dir, comet, cevery, cspeed, ctail, met, mevery, mspeed, mtail, sparks, msize].forEach(function (el) {
         el.addEventListener(ev, readParams);
       });
     });
@@ -408,7 +555,8 @@
       speed.value = -0.42; dot.value = 5.4; tile.value = 95;
       color.value = 0.83; twinkle.value = 0.5; twdur.value = 0.9;
       twfade.value = 0.51; dir.value = 'reverse';
-      comet.value = 0.9; cevery.value = 9; cspeed.value = 900; ctail.value = 220;
+      comet.value = 0.9; cevery.value = 20; cspeed.value = 900; ctail.value = 220;
+      met.value = 0.9; mevery.value = 3; mspeed.value = 260; mtail.value = 460; sparks.value = 0.7; msize.value = 2;
       readParams();
     });
     toggle.addEventListener('click', function () {
@@ -483,10 +631,17 @@
       gl.uniform1f(u.uTwFade, P.twfade);
       gl.uniform3f(u.uSkyColor, SKY_COLOR[0], SKY_COLOR[1], SKY_COLOR[2]);
       gl.uniform2f(u.uViewport, window.innerWidth * kx, window.innerHeight * ky);
-      gl.uniform1f(u.uComet, P.comet);
-      gl.uniform1f(u.uCometEvery, P.cometEvery);
+      // How often: so many a minute, shared out over the shader's slots.
+      gl.uniform1f(u.uComet, P.cometRate > 0 ? P.comet : 0);
+      gl.uniform1f(u.uCometEvery, COMET_SLOTS * 60 / Math.max(P.cometRate, 0.01));
       gl.uniform1f(u.uCometSpeed, P.cometSpeed * kx);
       gl.uniform1f(u.uCometTail, P.cometTail * kx);
+      gl.uniform1f(u.uMeteor, P.meteorRate > 0 ? P.meteor : 0);
+      gl.uniform1f(u.uMeteorEvery, METEOR_SLOTS * 60 / Math.max(P.meteorRate, 0.01));
+      gl.uniform1f(u.uMeteorSpeed, P.meteorSpeed * kx);
+      gl.uniform1f(u.uMeteorTail, P.meteorTail * kx);
+      gl.uniform1f(u.uSparks, P.sparks);
+      gl.uniform1f(u.uMeteorSize, P.meteorSize);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
