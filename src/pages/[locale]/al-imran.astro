@@ -1,9 +1,8 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import WindowWidget from "../../components/WindowWidget.astro";
-import PageHero from "../../components/PageHero.astro";
 import { imageVariants } from "../../lib/image";
-import { currentLocale } from "../../lib/i18n";
+import { currentLocale, localizedHref } from "../../lib/i18n";
 
 export async function getStaticPaths() {
   return [{ params: { locale: "en" } }, { params: { locale: "ar" } }];
@@ -11,201 +10,313 @@ export async function getStaticPaths() {
 
 const locale = currentLocale(Astro);
 const isAr = locale === "ar";
+const L = (href: string) => localizedHref(href, locale);
+
+/* The page sells a service (a clinic's website rebuilt and handed back) and
+   shows it on the clinic it was first done for, Alimran Medical Center.
+   Figures come from the project's own records: the completion report for the
+   Turkish and Kurdish editions (275 pages each, a glossary of about 2,030
+   terms), the drafts report (277 drafts, 30 new articles, 18 fact-checked,
+   172 links fixed) and the PageSpeed reports linked below. */
+
+/* The price calculator. It starts at the simplest setup ($150: a site of 25
+   pages in Arabic and English) and grows with the pages and each option
+   ticked. The options are the services in the Alimran agreement's annex of
+   additional services, plus the work done for the centre since. Rates are in
+   US dollars; change them here only. */
+const RATES = { rebuildBase: 100, rebuildPerPage: 2, langBase: 150, langPerPage: 1 };
+const round50 = (n: number) => Math.round(n / 50) * 50;
+const usd = (n: number) => "$" + n.toLocaleString("en-US");
+const MIN_PAGES = 25;
+const BASE_PRICE = round50(RATES.rebuildBase + RATES.rebuildPerPage * MIN_PAGES);
+type Opt = { id: string; en: string; ar: string; hintEn?: string; hintAr?: string; price?: number; perPage?: number; monthly?: boolean; server?: boolean };
+const GROUPS_OPT: { en: string; ar: string; items: Opt[] }[] = [
+  { en: "Content", ar: "المحتوى", items: [
+    { id: "content", en: "Content work", ar: "العمل على المحتوى", perPage: 1, hintEn: "Drafts matched against the site, missing articles written, medical facts checked.", hintAr: "مطابقة المسودات مع الموقع، وكتابة المقالات الناقصة، وتدقيق الحقائق الطبية." },
+    { id: "cms",     en: "Content editor (CMS)", ar: "محرّر المحتوى (CMS)", price: 150, hintEn: "Your staff edit from the browser, with a manual and a training session.", hintAr: "يعدّل موظفوك من المتصفح، مع دليل وجلسة تدريب." },
+    { id: "videos",  en: "Videos in articles", ar: "فيديوهات داخل المقالات", price: 40 },
+  ] },
+  { en: "Site features", ar: "مزايا الموقع", items: [
+    { id: "contact", en: "Contact form", ar: "نموذج التواصل", price: 60 },
+    { id: "faq",     en: "Q&A page", ar: "صفحة الأسئلة الشائعة", price: 50 },
+    { id: "policy",  en: "Privacy and terms page", ar: "صفحة الخصوصية والشروط", price: 50 },
+    { id: "booking", en: "Appointment booking", ar: "حجز المواعيد", price: 300, server: true, hintEn: "Patients request a time; your staff confirm it.", hintAr: "يطلب المريض موعداً ويؤكّده موظفوك." },
+    { id: "chatbot", en: "AI booking assistant", ar: "مساعد حجز ذكي", price: 900, server: true, hintEn: "Answers common questions and books appointments without staff.", hintAr: "يجيب عن الأسئلة المتكررة ويحجز المواعيد دون تدخّل الموظفين." },
+    { id: "profiles", en: "Patient profiles", ar: "ملفات المرضى", price: 550, server: true, hintEn: "A private space where each patient sees their own records.", hintAr: "مساحة خاصة يطّلع فيها كل مريض على سجلاته." },
+  ] },
+  { en: "Search and reputation", ar: "البحث والسمعة", items: [
+    { id: "domain",  en: "Old domain redirect", ar: "تحويل النطاق القديم", price: 60, hintEn: "The old domain sent to the new site, and Google told of the move.", hintAr: "تحويل النطاق القديم إلى الموقع الجديد وإبلاغ Google بالانتقال." },
+    { id: "reviews", en: "Review requests", ar: "طلبات التقييم", price: 160, hintEn: "A message after each visit asking for a Google review.", hintAr: "رسالة بعد كل زيارة تطلب تقييماً على Google." },
+    { id: "analysis", en: "Search analysis", ar: "تحليل البحث", price: 60, monthly: true },
+  ] },
+  { en: "In the clinic", ar: "داخل العيادة", items: [
+    { id: "email",   en: "Email on your domain", ar: "بريد على نطاقك", price: 70 },
+    { id: "wifi",    en: "Guest Wi-Fi", ar: "واي فاي للزوّار", price: 50, hintEn: "A guest network set up apart from the staff network.", hintAr: "شبكة للزوّار منفصلة عن شبكة الموظفين." },
+    { id: "portal",  en: "Wi-Fi welcome page", ar: "صفحة ترحيب الواي فاي", price: 220, hintEn: "Review requests and a live waiting list on the Wi-Fi sign-in page.", hintAr: "طلب التقييم وقائمة انتظار حيّة على صفحة دخول الواي فاي." },
+    { id: "server",  en: "Server setup", ar: "إعداد الخادم", price: 180, hintEn: "Needed for booking, the AI assistant and patient profiles.", hintAr: "مطلوب للحجز ومساعد الذكاء الاصطناعي وملفات المرضى." },
+    { id: "care",    en: "Monthly care", ar: "رعاية شهرية", price: 150, monthly: true, hintEn: "10 hours of work each month.", hintAr: "10 ساعات عمل كل شهر." },
+  ] },
+];
 
 const T = isAr ? {
-  title:        "مركز العمران الطبي — دراسة حالة من كليم",
-  description:  "كيف حرّرنا بيانات مركز العمران الطبي من موقع قديم، وبنينا منصة حديثة تحصل على 97/100 في PageSpeed.",
-  eyebrow:      "دراسة حالة",
-  h1:           "مركز العمران الطبي",
-  subtitle:     "من موقع WordPress قديم إلى منصة حديثة ومفتوحة",
-  lede:         "حين تواصل معنا مركز العمران الطبي، كان لديه 600 مقالة وسنوات من المحتوى محبوسة في موقع WordPress بطيء ومعطّل. سلّمنا المركز نموذجاً أولياً يعمل خلال أقل من ثلاثة أيام، ثم استخرجنا البيانات ونظّفناها وأنهينا بناء الموقع بالكامل بعد نحو أسبوع. النتيجة: موقع سريع وآمن، تحت سيطرة المركز بالكامل.",
+  title:       "إعادة بناء موقع العيادة — مركز العمران الطبي — كليم",
+  description: "خدمة إعادة بناء مواقع العيادات: نستخرج محتواك من موقع قديم بطيء، ونبني موقعاً سريعاً تملكه بالكامل، بأربع لغات إن أردت. نُفّذت أولاً لمركز العمران الطبي.",
 
-  challenge:    "التحدي",
-  challengeDesc: "كان الموقع القديم (alimranmed.com) بطيئاً وغير مستقر، بلا توثيق واضح ولا نسخ احتياطية موثوقة، وبياناته مبعثرة في قاعدة بيانات سيئة الإدارة. حتى المركز نفسه لم يكن يملك وصولاً كاملاً إلى بيانات موقعه.",
+  eyebrow:     "خدمة · إعادة بناء المواقع",
+  h1:          "موقع عيادتك، يُعاد بناؤه ويُسلَّم إليك.",
+  lead:        "نأخذ موقعاً بطيئاً معطّلاً لا تملك السيطرة عليه، ونعيده إليك سريعاً وملكاً لك: كل مقالة محفوظة، وبأربع لغات إن احتجت.",
+  sub:         "نُفّذت أولاً لمركز العمران الطبي في البصرة: سنوات من المقالات أُنقذت من موقع WordPress متهالك، ونموذج يعمل خلال أقل من ثلاثة أيام، ثم سُلّمت المفاتيح للمركز.",
+  live:        "افتح الموقع المباشر",
+  talk:        "اطلب استشارة",
+  assure:      ["‎97/100 في PageSpeed على الهاتف", "الكود والنطاق باسمك", "بلا رسوم استضافة شهرية"],
+  heroSlidesLabel: "الصفحة الرئيسية للموقع الجديد بالوضعين الداكن والفاتح",
+  heroAltDark: "الصفحة الرئيسية الجديدة لمركز العمران الطبي في الوضع الداكن",
+  heroAltLight: "الصفحة الرئيسية الجديدة لمركز العمران الطبي في الوضع الفاتح",
 
-  solution:    "الحل",
-  solutionDesc: "بنينا عملية استخراج منهجية: فحصنا بنية الموقع القديم، واستخرجنا كل مقالة وتعليق، ونظّفنا البيانات (توحيد الصيغ، وحذف المكرّر، وإصلاح الروابط المعطّلة)، ثم أعدنا البناء على Astro وCloudflare Workers.",
+  facts: [
+    { label: "السرعة على الهاتف", value: "97 / 100",        note: "في PageSpeed، بعد أن كانت 74 على الموقع القديم." },
+    { label: "اللغات",            value: "4 لغات",           note: "الإنجليزية والعربية والتركية والكردية السورانية." },
+    { label: "الصفحات",           value: "1,100 صفحة",       note: "275 صفحة بكل لغة، بالتصميم نفسه والسرعة نفسها." },
+    { label: "أول نموذج يعمل",    value: "أقل من 3 أيام",    note: "ثم اكتمل البناء بعد نحو أسبوع." },
+  ],
 
-  results:     "النتائج",
-  r1Title:     "الأداء",
-  r1:          "تفتح الصفحات في أقل من ثانية بدلاً من 3 إلى 10 ثوانٍ. الموقع مخزَّن مؤقتاً على Cloudflare قرب كل زائر، فيبقى سريعاً حتى مع الإنترنت البطيء.",
-  r2Title:     "البيانات",
-  r2:          "600 مقالة مع تعليقاتها، منظّفة وموثّقة بالكامل",
-  r3Title:     "الملكية",
-  r3:          "المستودع على GitHub وجميع المفاتيح بيد المركز",
-  r4Title:     "الاستقلالية",
-  r4:          "موقع ثابت يعمل على أي استضافة — Cloudflare اليوم، وأي مزوّد آخر غداً",
-  r5Title:     "اللغة",
-  r5:          "دعم كامل للعربية والإنجليزية بالأداء نفسه",
-  r6Title:     "التكلفة",
-  r6:          "استضافة مجانية بالكامل على Cloudflare (بلا رسوم شهرية)",
+  designEyebrow: "النتيجة",
+  designHead:  "الموقع الجديد، صفحةً صفحة.",
+  designText:  "تصميم يتكيّف مع كل الشاشات، بوضعين فاتح وداكن، ومبني للسرعة والوضوح. اضغط على أي صفحة لتفتحها على موقع المركز.",
+  notesLabel:  "ملاحظات على التصميم",
+  prevLabel:   "الصفحة السابقة",
+  nextLabel:   "الصفحة التالية",
+  openLabel:   "افتح هذه الصفحة على موقع المركز",
 
-  technicalHead: "البنية التقنية",
-  t1:          "Astro لتوليد المواقع الثابتة — سرعة وموثوقية",
-  t2:          "Cloudflare Workers — معالجة دون خوادم تديرها بنفسك",
-  t3:          "معايير مفتوحة — لا ارتهان لتقنية بعينها",
-  t4:          "Git — كل تغيير مسجّل ويمكن التراجع عنه",
+  cmpEyebrow:  "قبل وبعد",
+  cmpHead:     "الموقع نفسه، قبل العمل وبعده.",
+  cmpTabsLabel: "اختر الصفحة",
+  cmpTabs:     ["الصفحة الرئيسية", "صفحات المقالات", "المكتبة"],
+  oldLabel:    "قبل",
+  newLabel:    "بعد",
+  cmpRows: [
+    { t: "السرعة",       o: "3 إلى 10 ثوانٍ لكل صفحة، وتُعاد بالكامل حتى عند الرجوع", n: "أقل من ثانية، والتنقّل بين الصفحات دون إعادة تحميل" },
+    { t: "الهاتف",       o: "القائمة معطّلة وعناصر كثيرة لا تستجيب",                   n: "يتكيّف مع كل شاشة، بوضعين فاتح وداكن" },
+    { t: "المقالات",     o: "كتل نصية بلا تنسيق",                                      n: "لمحة سريعة وأرقام وخطوات، مع من راجعها ومتى" },
+    { t: "الوصول للمحتوى", o: "روابط معطّلة وتخطيط مربك",                              n: "بحث فوري ومكتبة لكل المقالات" },
+    { t: "المظهر",       o: "تصميم مزدحم وصور عشوائية مولّدة آلياً",                    n: "تخطيط نظيف وصور حقيقية وخطوط مريحة" },
+  ],
+  proofNote:   "PageSpeed على الهاتف: ‎74 ← 97",
+  oldReport:   "تقرير الموقع القديم",
+  newReport:   "تقرير الموقع الجديد",
 
-  processHead:  "العملية — خمس خطوات",
-  step1Title:  "1. التقييم",
-  step1:       "نحدّد أين توجد أنظمتك وحساباتك وبياناتك فعلاً: الأجهزة، ومزوّدو الخدمات، وقواعد البيانات القديمة.",
-  step2Title:  "2. الاستخراج والتنظيف",
-  step2:       "نستخرج بياناتك، ونحذف المكرّر، ونوحّد الصيغ، ونصلح الصور والروابط.",
-  step3Title:  "3. البناء على معايير مفتوحة",
-  step3:       "نبني الموقع بـ Astro، ونحفظ كل المقالات بصيغة Markdown، بتصميم حديث يتكيّف مع كل الشاشات.",
-  step4Title:  "4. تسليم المفاتيح",
-  step4:       "الحسابات والنطاق باسمك، والمستودع في حسابك، مع توثيق كامل — ثم نُزيل صلاحياتنا.",
-  step5Title:  "5. الدعم، ثم الحرية",
-  step5:       "إصلاحات وإرشاد مجاني لفترة محددة، ثم الدفع حسب الحاجة، أو خطة شهرية، أو مزوّد آخر — والخيار لك.",
+  sinceEyebrow: "بعد الإطلاق",
+  sinceHead:   "العمل لم يتوقف عند التسليم.",
+  sinceText:   "بعد تسليم الموقع عاد المركز بطلبات جديدة. هذه ثلاثة منها، وكلها خدمات نقدّمها لأي عيادة.",
+  since: [
+    { tone: "bg-butter", n: "277", t: "مسودة أصلية طوبقت مع الموقع", d: "سلّمنا المركز ذاكرة فيها مسودات مقالاته الأصلية. فهرسناها كلها وطابقناها مع الموقع: 30 مقالة جديدة، و18 مقالة دُقّقت حقائقها الطبية، و4 صفحات حالات أُعيد بناؤها، و172 رابطاً داخلياً أُصلح." },
+    { tone: "bg-mint",   n: "2",   t: "لغتان جديدتان",                d: "التركية والكردية السورانية، 275 صفحة لكل منهما، مع مبدّل لغة وتوجيه تلقائي للزائر إلى لغته. التفاصيل في القسم التالي." },
+    { tone: "bg-lilac",  n: "▶",   t: "فيديوهات الطبيب داخل المقالات", d: "مقاطع الطبيب على يوتيوب وُضعت في مقالاتها، بتواريخ نشرها الحقيقية في بيانات محركات البحث." },
+  ],
 
-  ownershipHead: "ملكية حقيقية",
-  o1:          "كل شيء — الكود والبيانات والمستودع — ملك للمركز",
-  o2:          "لا اشتراكات شهرية إلزامية ولا ارتهان لمزوّد",
-  o3:          "يمكن نقل الموقع إلى أي خادم في أي وقت دون خسارة أي شيء",
-  o4:          "التطوير مستقبلاً ممكن دون الاعتماد علينا",
+  langEyebrow: "أربع لغات",
+  langHead:    "ترجمة طبية تُفحص كما تُفحص البرمجيات.",
+  langText:    "الترجمة الآلية وحدها لا تكفي لنص طبي. لذلك ترجمنا المصطلحات أولاً، ثم اختبرنا المترجمين، ثم فحصنا كل صفحة.",
+  langSteps: [
+    { t: "قاموس أولاً",             d: "نحو 2,030 مصطلحاً طبياً واسم دواء وإجراء تُرجمت مرة واحدة، وتُستعمل بالصيغة نفسها في كل صفحة." },
+    { t: "ترجمة عكسية عمياء",       d: "نظام ثانٍ أعاد كل مصطلح إلى الإنجليزية دون رؤية الأصل، فصُحّح ما اختلف معناه. الكلمة الكردية المختارة لـ«الجرعة» كانت تعني «وجبة طعام»." },
+    { t: "اختبار أعمى لكل لغة",     d: "أربعة مترجمين آليين من شركتين تُرجمت بهم المقالات نفسها، ورُمّزت النتائج بالأحرف A–D، واعتُمد الأفضل لكل لغة." },
+    { t: "مرحلتان لكل صفحة",        d: "ترجمة أولى، ثم مراجعة ثانية للمعنى وسلاسة الصياغة، مع قواعد للأرقام والإملاء والمفردات التي يفهمها المرضى." },
+    { t: "فحص سلامة مستقل",         d: "نظام خارجي بحث في الصفحات عن أي خطأ قد يضلّل المريض في التشخيص أو العلاج أو الجرعة أو المخاطر، وصُحّح ما وُجد." },
+  ],
+  langSlidesLabel: "الموقع بالتركية وبالكردية",
+  langAltTr:   "الصفحة الرئيسية لموقع المركز بالتركية",
+  langAltKu:   "صفحة حالة على موقع المركز بالكردية السورانية",
+  langNote:    "الترجمة آلية بهذه المنهجية، ولا تغني عن مراجعة طبيب يتكلم اللغة إن أردت الترويج لها على نطاق واسع.",
 
-  problemsHead: "مشاكل الموقع القديم",
-  p1:          "تصميم مزدحم ومربك",
-  p2:          "نصوص غير منظّمة وصعبة القراءة",
-  p3:          "صور عشوائية مولّدة بالذكاء الاصطناعي وعناصر CSS معطّلة",
-  p4:          "عناصر غير متناسقة وتخطيط رديء",
-  p5:          "كل صفحة تستغرق 3 إلى 10 ثوانٍ وتُعاد بالكامل، حتى عند الرجوع للخلف",
-  p6:          "روابط معطّلة، وأزرار كثيرة لا تستجيب",
-  p7:          "القائمة معطّلة على الهاتف",
-  p8:          "المقالات مجرد كتل نصية بلا أي تنسيق",
+  processEyebrow: "الطريقة",
+  processHead: "خمس خطوات، تنتهي بخروجنا.",
+  steps: [
+    { t: "التقييم",                 d: "نحدّد أين توجد أنظمتك وحساباتك وبياناتك فعلاً: الأجهزة، ومزوّدو الخدمات، وقواعد البيانات القديمة." },
+    { t: "الاستخراج والتنظيف",      d: "نستخرج بياناتك، ونحذف المكرّر، ونوحّد الصيغ، ونصلح الصور والروابط." },
+    { t: "البناء على معايير مفتوحة", d: "موقع ثابت سريع، وكل مقالة ملف نصي بسيط، بتصميم حديث يتكيّف مع كل الشاشات." },
+    { t: "تسليم المفاتيح",          d: "الحسابات والنطاق باسمك، والمستودع في حسابك، مع توثيق كامل. ثم نُزيل صلاحياتنا." },
+    { t: "الدعم، ثم الحرية",        d: "فترة إصلاحات وإرشاد بعد التسليم، ثم العمل حسب الحاجة أو خطة شهرية أو مزوّد آخر. الخيار لك." },
+  ],
 
-  beforeAfterHead: "التصميم الجديد",
-  notesLabel:   "ملاحظات على التصميم",
-  prevLabel:    "الصفحة السابقة",
-  nextLabel:    "الصفحة التالية",
-  openLabel:    "افتح هذه الصفحة على موقع المركز",
-  designShowcaseDesc: "تصميم يتكيّف بالكامل مع الهواتف، مع وضعين فاتح وداكن، ومبني للسرعة والوضوح في كل تفصيلة.",
-  homeLabel:   "الصفحة الرئيسية",
-  articleLabel: "صفحات المقالات",
+  getEyebrow:  "ما تحصل عليه",
+  getHead:     "موقع تملكه فعلاً.",
+  outcomes: [
+    { t: "السرعة",      d: "تفتح الصفحات في أقل من ثانية، من خوادم قريبة من كل زائر، حتى مع الإنترنت البطيء.", icon: "bolt" },
+    { t: "محتواك كاملاً", d: "كل مقالة وتعليق، منظّفة وموثّقة، وكل عنوان قديم يحوَّل إلى الجديد.",                icon: "doc" },
+    { t: "الملكية",     d: "الكود والمحتوى والمستودع والنطاق باسمك، وكل المفاتيح بيدك.",                       icon: "key" },
+    { t: "الاستقلالية", d: "موقع ثابت يعمل على أي استضافة، ويمكن تطويره لاحقاً دون الاعتماد علينا.",            icon: "move" },
+    { t: "محرّر لفريقك", d: "مع خيار المحرّر (CMS)، يضيف موظفوك المقالات ويعدّلونها من المتصفح، مع دليل مكتوب.",                icon: "edit" },
+    { t: "بلا رسوم شهرية", d: "الاستضافة على الخطة المجانية من Cloudflare، ولا اشتراك إلزامي معنا.",            icon: "coin" },
+  ],
 
-  featuresHead: "مزايا الموقع الجديد",
-  f1:          "تخطيط نظيف ورسالة واضحة ومباشرة",
-  f2:          "صور عالية الجودة تُبرز ما يهم",
-  f3:          "مقالات أُعيدت كتابتها بمعلومات مستخرجة بعناية",
-  f4:          "خطوط مريحة للقراءة بالعربية والإنجليزية",
-  f5:          "بحث متقدّم للوصول إلى أي مقالة فوراً",
-  f6:          "مكتبة لتصفّح المحتوى واستكشافه",
-  f7:          "بحث مدعوم بالذكاء الاصطناعي (نماذج لغوية كبيرة)",
-  f8:          "جاهز للربط مع أي تطبيق ذكاء اصطناعي",
-  f9:          "وضعان فاتح وداكن",
-  f10:         "ينتقل بين الصفحات دون إعادة تحميل، والرجوع للخلف فوري",
+  priceEyebrow: "الأسعار",
+  priceHead:   "يبدأ من 150 دولاراً. أضف ما تحتاجه.",
+  priceText:   "حدّد حجم موقعك وما يحتاجه. السعر الثابت يُتّفق عليه بعد تقييم موقعك الحالي، ولا يتجاوزه العمل دون موافقتك المكتوبة.",
+  priceNote:   "الأسعار بالدولار الأمريكي. الموقع يشمل التقييم والاستخراج والتصميم الجديد والبحث والتسليم. تكاليف الأطراف الأخرى تُحسب بسعرها: النطاق، واستضافة الخادم، ورسائل SMS وواتساب، واستخدام الذكاء الاصطناعي، والأجهزة، ومراجعة المحامي. جلسات التدريب الإضافية بـ30 دولاراً للساعة.",
+  calc: {
+    label:       "حاسبة السعر",
+    pages:       "عدد الصفحات في كل لغة",
+    pagesUnit:   "صفحة",
+    pagesHint:   "في موقع مركز العمران 275 صفحة بكل لغة.",
+    langs:       "لغات إضافية",
+    langsHint:   "العربية والإنجليزية مشمولتان.",
+    less:        "لغة أقل",
+    more:        "لغة أكثر",
+    perPage:     "للصفحة",
+    perMonth:    "شهرياً",
+    estimate:    "تقديرك",
+    once:        "دفعة واحدة",
+    monthly:     "ثم شهرياً",
+    cta:         "اطلب استشارة",
+    note:        "تقدير لا عرض سعر. السعر الثابت يُتّفق عليه بعد التقييم.",
+  },
 
-  pageComparisonsHead: "كل صفحة تغيّرت",
-  homepageLabel: "الصفحة الرئيسية",
-  articlesLabel: "صفحات المقالات",
-  libraryLabel:  "المكتبة",
-  compareHead:   "قبل وبعد",
-  openLive:      "افتح الموقع المباشر",
-  oldLabel:      "قبل",
-  proofNote:     "PageSpeed على الهاتف: ‎74 ← 97",
-  oldReport:     "تقرير الموقع القديم",
-  newReport:     "تقرير الموقع الجديد",
-  newLabel:      "بعد",
+  faqEyebrow:  "أسئلة شائعة",
+  faqHead:     "ما يُسأل قبل القرار.",
+  faq: [
+    { q: "هل نخسر ترتيبنا في Google؟", a: "لا نترك عنواناً قديماً دون وجهة: كل صفحة قديمة تُحوَّل إلى مقابلها الجديد، وتُحدَّث خريطة الموقع ووسوم اللغات لمحركات البحث." },
+    { q: "من يملك الموقع بعد التسليم؟", a: "أنت. الكود والمحتوى والمستودع والنطاق والحسابات باسمك، ونُزيل صلاحياتنا بعد التسليم." },
+    { q: "هل هناك رسوم شهرية؟", a: "لا رسوم إلزامية. الاستضافة على الخطة المجانية من Cloudflare، وخطة الرعاية الشهرية اختيارية." },
+    { q: "هل يستطيع موظفونا تعديل المحتوى؟", a: "نعم، مع خيار محرّر المحتوى (CMS): يضيفون المقالات ويعدّلونها من المتصفح، ومعه دليل مكتوب وجلسة تدريب. ومن دونه تُعدَّل المقالات كملفات نصية." },
+    { q: "هل الترجمة الآلية موثوقة لمحتوى طبي؟", a: "نبني قاموساً طبياً أولاً، ونختبر المترجمين، ونفحص كل صفحة بنظام مستقل. ومع ذلك لا تغني عن مراجعة طبيب يتكلم اللغة، ونوصي بها إن أردت الترويج لتلك اللغة على نطاق واسع." },
+    { q: "كم يستغرق العمل؟", a: "في مركز العمران: نموذج يعمل خلال أقل من ثلاثة أيام، واكتمل البناء بعد نحو أسبوع. وأُضيفت التركية والكردية في أسبوع واحد." },
+  ],
 
-
+  endHead:     "موقعك، يُعاد بناؤه ويُسلَّم إليك.",
+  endText:     "افتح موقع المركز واحكم بنفسك. ثم حدّثنا عن موقعك.",
 } : {
-  title:        "Alimran Medical Center — Kaleem case study",
-  description:  "How we freed Alimran Medical Center's data from a legacy website and built a modern platform that scores 97/100 on PageSpeed.",
-  eyebrow:      "Case study",
-  h1:           "Alimran Medical Center",
-  subtitle:     "From legacy WordPress to a modern, open platform",
-  lede:         "When Alimran Medical Center came to us, it had 600 articles and years of content trapped in a slow, broken WordPress site. We delivered a working prototype in under three days, then extracted and cleaned the data and finished the full rebuild about a week later. The result: a fast, secure site fully under the center's control.",
+  title:       "Clinic website rebuild — Alimran Medical Center — Kaleem",
+  description: "A website rebuild service for clinics: we get your content out of a slow legacy site and build a fast one you fully own, in four languages if you need them. First done for Alimran Medical Center.",
 
-  challenge:    "The challenge",
-  challengeDesc: "The old site (alimranmed.com) was slow and unstable, with no clear documentation, no reliable backups, and its data scattered across a poorly managed database. The center didn't even have full access to its own website's data.",
+  eyebrow:     "Service · Website rebuild",
+  h1:          "Your clinic's website, rebuilt and handed back.",
+  lead:        "We take a slow, broken site you can't control and return a fast one you own: every article saved, in four languages if you need them.",
+  sub:         "First done for Alimran Medical Center in Basra: years of articles rescued from a failing WordPress site, a working prototype in under three days, and the keys handed to the centre.",
+  live:        "Open the live site",
+  talk:        "Request a consultation",
+  assure:      ["97/100 mobile PageSpeed", "The code and domain in your name", "No monthly hosting fee"],
+  heroSlidesLabel: "The new site's homepage in dark and light mode",
+  heroAltDark: "Alimran Medical Center's new homepage in dark mode",
+  heroAltLight: "Alimran Medical Center's new homepage in light mode",
 
-  solution:    "The solution",
-  solutionDesc: "We built a systematic extraction process: examined the legacy structure, extracted every article and comment, cleaned the data (standardized formats, removed duplicates, fixed broken links), then rebuilt on Astro and Cloudflare Workers.",
+  facts: [
+    { label: "Speed on phones",   value: "97 / 100",      note: "On PageSpeed, up from 74 on the old site." },
+    { label: "Languages",         value: "4 languages",   note: "English, Arabic, Turkish and Sorani Kurdish." },
+    { label: "Pages",             value: "1,100 pages",   note: "275 in each language, with the same design and speed." },
+    { label: "First working build", value: "Under 3 days", note: "The full rebuild followed about a week later." },
+  ],
 
-  results:     "The results",
-  r1Title:     "Performance",
-  r1:          "Pages open in under a second instead of 3 to 10. The site is cached on Cloudflare close to every visitor, so it stays fast even on slow connections.",
-  r2Title:     "Data",
-  r2:          "600 articles and their comments, fully cleaned and documented",
-  r3Title:     "Ownership",
-  r3:          "The GitHub repository and all keys are in the center's hands",
-  r4Title:     "Independence",
-  r4:          "A static site that runs on any host — Cloudflare today, anyone else tomorrow",
-  r5Title:     "Language",
-  r5:          "Full Arabic and English support with equal performance",
-  r6Title:     "Cost",
-  r6:          "Completely free hosting on Cloudflare (no monthly fees)",
+  designEyebrow: "The result",
+  designHead:  "The new site, page by page.",
+  designText:  "Fully responsive, in light and dark, built for speed and clarity. Click any page to open it on the centre's site.",
+  notesLabel:  "Design notes",
+  prevLabel:   "Previous page",
+  nextLabel:   "Next page",
+  openLabel:   "Open this page on the centre's site",
 
-  technicalHead: "Technical architecture",
-  t1:          "Astro static site generator — speed and reliability",
-  t2:          "Cloudflare Workers — serverless, no servers to manage",
-  t3:          "Open standards — no technology lock-in",
-  t4:          "Git workflow — every change tracked and reversible",
+  cmpEyebrow:  "Before and after",
+  cmpHead:     "The same site, before the work and after it.",
+  cmpTabsLabel: "Choose the page",
+  cmpTabs:     ["Homepage", "Article pages", "Library"],
+  oldLabel:    "Before",
+  newLabel:    "After",
+  cmpRows: [
+    { t: "Speed",          o: "3 to 10 seconds a page, reloaded in full even going back", n: "Under a second, moving between pages without reloading" },
+    { t: "Phones",         o: "A broken menu and buttons that didn't respond",            n: "Fits every screen, in light and dark" },
+    { t: "Articles",       o: "Walls of text with no structure",                          n: "At a glance, numbers and steps, with who reviewed it and when" },
+    { t: "Finding things", o: "Broken links and a confusing layout",                      n: "Instant search and a library of every article" },
+    { t: "Look",           o: "Cluttered pages and random AI-generated images",           n: "A clean layout, real photographs, readable type" },
+  ],
+  proofNote:   "Mobile PageSpeed: 74 → 97",
+  oldReport:   "Old site's report",
+  newReport:   "New site's report",
 
-  processHead:  "The process — five steps",
-  step1Title:  "1. Audit",
-  step1:       "Map where your systems, accounts, and data really are: devices, providers, legacy databases.",
-  step2Title:  "2. Extract & clean",
-  step2:       "Get your data out, remove duplicates, standardize formats, and fix images and links.",
-  step3Title:  "3. Rebuild on open standards",
-  step3:       "Build the site with Astro, store every article as Markdown, and give it a modern responsive design.",
-  step4Title:  "4. Hand over the keys",
-  step4:       "Accounts and domain in your name, the code repository in your account, full documentation — then we remove our access.",
-  step5Title:  "5. Support, then freedom",
-  step5:       "Free fixes and guidance for a set period, then pay-as-you-go, a monthly plan, or another provider — your choice.",
+  sinceEyebrow: "After launch",
+  sinceHead:   "The work didn't stop at handover.",
+  sinceText:   "After the site was delivered, the centre came back with new requests. Here are three, each a service we offer to any clinic.",
+  since: [
+    { tone: "bg-butter", n: "277", t: "original drafts matched against the site", d: "The centre gave us a drive of its original article drafts. We indexed every one and matched it against the site: 30 new articles, 18 articles fact-checked, 4 case pages rebuilt and 172 internal links fixed." },
+    { tone: "bg-mint",   n: "2",   t: "new languages",                            d: "Turkish and Sorani Kurdish, 275 pages each, with a language switcher and visitors sent to their own language automatically. The next section shows how." },
+    { tone: "bg-lilac",  n: "▶",   t: "The doctor's videos, inside the articles",  d: "The doctor's YouTube videos were placed in the articles they belong to, with their real upload dates in the data search engines read." },
+  ],
 
-  ownershipHead: "True ownership",
-  o1:          "Everything — code, data, repository — belongs to the center",
-  o2:          "No mandatory subscriptions, no vendor lock-in",
-  o3:          "The site can move to any server anytime without losing anything",
-  o4:          "Future development is possible without depending on us",
+  langEyebrow: "Four languages",
+  langHead:    "Medical translation, checked the way software is.",
+  langText:    "Machine translation alone isn't good enough for medical text. So we translated the terms first, then tested the translators, then checked every page.",
+  langSteps: [
+    { t: "A glossary first",          d: "About 2,030 medical terms, drug names and procedures were translated once and are used the same way on every page." },
+    { t: "Blind back-translation",    d: "A second system translated every term back to English without seeing the original, and each mismatch was fixed. The Kurdish word first chosen for \"dose\" meant \"meal\"." },
+    { t: "A blind test per language", d: "Four machine translators from two companies translated the same articles, labelled A to D, and the best one was used for each language." },
+    { t: "Two passes per page",       d: "A first translation, then a revision for meaning and flow, with rules for digits, spelling and the everyday words patients understand." },
+    { t: "An independent safety check", d: "An outside system read the pages for anything that could mislead a patient about diagnosis, treatment, dose or risk, and what it found was corrected." },
+  ],
+  langSlidesLabel: "The site in Turkish and in Kurdish",
+  langAltTr:   "The centre's homepage in Turkish",
+  langAltKu:   "A condition page on the centre's site in Sorani Kurdish",
+  langNote:    "The translation is done by machine under this method. It does not replace review by a doctor who speaks the language, if you plan to promote that language widely.",
 
-  problemsHead: "Problems with the legacy site",
-  p1:          "Cluttered and confusing design",
-  p2:          "Unreadable and disorganized text",
-  p3:          "Random AI-generated images and broken CSS",
-  p4:          "Misaligned elements and a poor layout",
-  p5:          "Every page took 3 to 10 seconds and reloaded in full, even going back",
-  p6:          "Broken links, and many buttons didn't respond",
-  p7:          "The menu was broken on phones",
-  p8:          "Articles were just walls of text with no visual structure",
+  processEyebrow: "The method",
+  processHead: "Five steps, ending with us leaving.",
+  steps: [
+    { t: "Audit",                     d: "Map where your systems, accounts and data really are: devices, providers, legacy databases." },
+    { t: "Extract and clean",         d: "Get your data out, remove duplicates, standardise formats, and fix images and links." },
+    { t: "Rebuild on open standards", d: "A fast static site, every article a plain text file, with a modern design that fits every screen." },
+    { t: "Hand over the keys",        d: "Accounts and domain in your name, the repository in your account, full documentation. Then we remove our access." },
+    { t: "Support, then freedom",     d: "A period of fixes and guidance after handover, then work as needed, a monthly plan, or another provider. Your choice." },
+  ],
 
-  beforeAfterHead: "The new design",
-  notesLabel:   "Design notes",
-  prevLabel:    "Previous page",
-  nextLabel:    "Next page",
-  openLabel:    "Open this page on the center's site",
-  designShowcaseDesc: "Fully responsive design with light and dark themes, built for speed and clarity in every detail.",
-  homeLabel:   "Homepage",
-  articleLabel: "Article pages",
+  getEyebrow:  "What you get",
+  getHead:     "A site you actually own.",
+  outcomes: [
+    { t: "Speed",             d: "Pages open in under a second, served from close to every visitor, even on slow connections.", icon: "bolt" },
+    { t: "All your content",  d: "Every article and comment, cleaned and documented, and every old address sent to its new one.", icon: "doc" },
+    { t: "Ownership",         d: "The code, content, repository and domain in your name, with every key in your hands.",          icon: "key" },
+    { t: "Independence",      d: "A static site that runs on any host and can be developed later without depending on us.",       icon: "move" },
+    { t: "An editor for your team", d: "With the editor (CMS) option, your staff add and edit articles from the browser, with a written manual.",               icon: "edit" },
+    { t: "No monthly fees",   d: "Hosting on Cloudflare's free plan, and no mandatory subscription with us.",                     icon: "coin" },
+  ],
 
-  featuresHead: "New website features",
-  f1:          "Clean layout with direct messaging",
-  f2:          "High-quality images that highlight what matters",
-  f3:          "Articles rewritten with carefully extracted information",
-  f4:          "Comfortable, readable typography in Arabic and English",
-  f5:          "Advanced search to find any article instantly",
-  f6:          "A library to browse and discover content",
-  f7:          "AI-powered search (LLM integration)",
-  f8:          "Ready to connect to any AI application",
-  f9:          "Light and dark themes",
-  f10:         "Moves between pages without reloading; going back is instant",
+  priceEyebrow: "Pricing",
+  priceHead:   "From $150. Add what you need.",
+  priceText:   "Set the size of your site and what it needs. The fixed price is agreed after an audit of your current site, and the work never goes past it without your written approval.",
+  priceNote:   "Prices are in US dollars. The site covers the audit, extraction, the new design, search and handover. Third-party costs are billed at cost: the domain, server hosting, SMS and WhatsApp messages, AI usage, hardware and a lawyer's review. Extra training sessions are $30 an hour.",
+  calc: {
+    label:       "Price calculator",
+    pages:       "Pages in each language",
+    pagesUnit:   "pages",
+    pagesHint:   "The Alimran site has 275 pages in each language.",
+    langs:       "Added languages",
+    langsHint:   "Arabic and English are included.",
+    less:        "One language fewer",
+    more:        "One language more",
+    perPage:     "a page",
+    perMonth:    "a month",
+    estimate:    "Your estimate",
+    once:        "one-time",
+    monthly:     "then monthly",
+    cta:         "Request a consultation",
+    note:        "An estimate, not a quote. The fixed price is agreed after the audit.",
+  },
 
-  pageComparisonsHead: "Every page transformed",
-  homepageLabel: "Homepage",
-  articlesLabel: "Article pages",
-  libraryLabel:  "Library",
-  compareHead:   "Before and after",
-  openLive:      "Open the live site",
-  oldLabel:      "Before",
-  proofNote:     "Mobile PageSpeed: 74 → 97",
-  oldReport:     "Old site's report",
-  newReport:     "New site's report",
-  newLabel:      "After",
+  faqEyebrow:  "Common questions",
+  faqHead:     "What clinics ask before deciding.",
+  faq: [
+    { q: "Will we lose our Google ranking?", a: "No old address is left without a destination: every old page is redirected to its new one, and the sitemap and language tags are updated for search engines." },
+    { q: "Who owns the site after handover?", a: "You do. The code, content, repository, domain and accounts are in your name, and we remove our access after handover." },
+    { q: "Are there monthly fees?", a: "None are required. Hosting runs on Cloudflare's free plan, and the monthly care plan is optional." },
+    { q: "Can our staff edit the content?", a: "Yes, with the content editor (CMS) option: they add and edit articles in the browser, with a written manual and a training session. Without it, articles are edited as plain text files." },
+    { q: "Is machine translation safe for medical content?", a: "We build a medical glossary first, test the translators, and check every page with an independent system. It still does not replace review by a doctor who speaks the language, which we recommend if you plan to promote that language widely." },
+    { q: "How long does it take?", a: "At Alimran: a working prototype in under three days and the full rebuild about a week later. Turkish and Kurdish were added in one week." },
+  ],
 
+  endHead:     "Your site, rebuilt and handed back.",
+  endText:     "Open the centre's site and judge it yourself. Then tell us about yours.",
 };
-// Slides for the rotating design window, each with a note for the aside.
+
 const SITE = `https://alimran.clinic/${locale}`;
+
+// Slides for the rotating design window, each with a note for the aside.
 // The rotating window is the page column on phones, ~60% of it beside the notes.
 const ROT_SIZES = "(min-width: 1056px) 720px, 100vw";
 const SLIDES = (isAr ? [
@@ -246,50 +357,96 @@ const SLIDES = (isAr ? [
   ][i],
 }));
 
-// Lists built from the copy above, so the markup stays short.
-const PROBLEMS = [T.p1, T.p2, T.p3, T.p4, T.p5, T.p6, T.p7, T.p8];
-const FEATURES = [T.f1, T.f2, T.f3, T.f4, T.f5, T.f6, T.f7, T.f8, T.f9, T.f10];
-const RESULTS = [
-  { t: T.r1Title, v: T.r1, proofNote: T.proofNote, proof: [
-    { label: T.oldReport, href: "https://pagespeed.web.dev/analysis/https-alimranmed-com/r6lyy9qjqs?form_factor=mobile" },
-    { label: T.newReport, href: "https://pagespeed.web.dev/analysis/https-alimran-clinic/5mz18s71ut?form_factor=mobile" },
-  ] }, { t: T.r2Title, v: T.r2 }, { t: T.r3Title, v: T.r3 },
-  { t: T.r4Title, v: T.r4 }, { t: T.r5Title, v: T.r5 }, { t: T.r6Title, v: T.r6 },
+// Before and after, one pair at a time. The "before" windows are pictures
+// only: the old domain now sends its visitors to the new site.
+const PAIRS = [
+  { old: "/assets/illustrations/old-homepage.png",              now: "/assets/illustrations/new-homepage.png",    nowHref: `${SITE}/` },
+  { old: "/assets/illustrations/old-article-brain-tumor.png",  now: "/assets/illustrations/new-articles-1.png",  nowHref: `${SITE}/treatments/brain-tumor/` },
+  { old: "/assets/illustrations/old-articles-2.png",         now: "/assets/illustrations/library-feature.png", nowHref: `${SITE}/library/` },
 ];
-// Step titles carry their own "1." numbering in the copy; the list numbers them.
-const STEPS = [
-  { t: T.step1Title, d: T.step1 }, { t: T.step2Title, d: T.step2 }, { t: T.step3Title, d: T.step3 },
-  { t: T.step4Title, d: T.step4 }, { t: T.step5Title, d: T.step5 },
-].map((s) => ({ ...s, t: s.t.replace(/^\d+\.\s*/, "") }));
-const TECH = [T.t1, T.t2, T.t3, T.t4];
-const OWNERSHIP = [T.o1, T.o2, T.o3, T.o4];
+const PROOF = [
+  { label: T.oldReport, href: "https://pagespeed.web.dev/analysis/https-alimranmed-com/r6lyy9qjqs?form_factor=mobile" },
+  { label: T.newReport, href: "https://pagespeed.web.dev/analysis/https-alimran-clinic/5mz18s71ut?form_factor=mobile" },
+];
 
+// The page as screens: each one a stop on the side menu.
+const STOPS: { id: string; en: string; ar: string }[] = [
+  { id: "design",    en: "The result",       ar: "النتيجة" },
+  { id: "before",    en: "Before and after", ar: "قبل وبعد" },
+  { id: "since",     en: "After launch",     ar: "بعد الإطلاق" },
+  { id: "languages", en: "Four languages",   ar: "أربع لغات" },
+  { id: "method",    en: "The method",       ar: "الطريقة" },
+  { id: "get",       en: "What you get",     ar: "ما تحصل عليه" },
+  { id: "pricing",   en: "Pricing",          ar: "الأسعار" },
+  { id: "questions", en: "Questions",        ar: "أسئلة" },
+];
+const STOPS_LABEL = isAr ? "أقسام الصفحة" : "Page sections";
+
+const ICONS: Record<string, string> = {
+  bolt: '<path d="M18 3L7 18h8l-2 11l11-15h-8z"/>',
+  doc:  '<rect x="6" y="4" width="20" height="24" rx="2"/><path d="M11 10h10M11 15h10M11 20h6"/>',
+  key:  '<circle cx="11" cy="16" r="6"/><path d="M17 16h12M25 16v5M29 16v3"/>',
+  move: '<path d="M4 16h24M20 8l8 8l-8 8"/><path d="M4 8v16"/>',
+  edit: '<path d="M5 27l4-1L26 9l-3-3L6 23z"/><path d="M20 9l3 3"/>',
+  coin: '<circle cx="16" cy="16" r="11"/><path d="M12 20c1 1.5 2.4 2 4 2c2.2 0 4-1 4-3s-1.8-2.6-4-3s-4-1-4-3s1.8-3 4-3c1.6 0 3 .5 4 2M16 7v3M16 22v3"/>',
+};
 ---
 
-<BaseLayout title={T.title} description={T.description}>
-  <!-- ─── HERO ─────────────────────────────────────────────── -->
-  <!-- ─── HERO: compact; the rotating design window follows right after.
-       (The before/after screenshots live in "Every page transformed"
-       further down, so the hero doesn't repeat them.) ─── -->
-  <PageHero eyebrow={T.eyebrow} title={T.h1}>
-    <p class="lead">{T.subtitle}</p>
-    <p>{T.lede}</p>
-    <a class="skb skb-mint ba-cta" href={`https://alimran.clinic/${locale}/`} target="_blank" rel="noopener">
-      {T.openLive}
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-    </a>
-  </PageHero>
+<BaseLayout title={T.title} description={T.description} footerCta={{
+  headline: T.endHead,
+  text: T.endText,
+  primary: { label: T.live, href: `${SITE}/`, external: true },
+  secondary: { label: T.talk, href: L("/contact/") },
+}}>
 
-  <!-- ─── THE NEW DESIGN: one rotating window as the body, with the
-       design notes in a side aside (the article-layout art-aside
-       pattern: sticky, mono label, rule, ruled list). Below 1056px the
-       aside gives way to swipeable tabs above the window and a caption
-       under it. Slides cross-fade every 5s, pause on hover/focus, and
-       don't autoplay for reduced motion. -->
-  <section class="showcase" data-rotator>
+  <!-- ─── HERO + FACTS: one sky block; the facts are the hero's summary ─── -->
+  <section class="ai-hero bg-sky dust" data-screen>
+    <div class="container ai-hero-grid">
+      <div class="ai-hero-text">
+        <span class="eyebrow">{T.eyebrow}</span>
+        <h1>{T.h1}</h1>
+        <p class="ai-lead">{T.lead}</p>
+        <p class="ai-sub">{T.sub}</p>
+        <div class="ai-actions">
+          <a class="skb skb-butter" href={`${SITE}/`} target="_blank" rel="noopener">{T.live}<span class="ext" aria-hidden="true">↗</span></a>
+          <a class="fbtn fbtn-paper" href={L("/contact/")}>{T.talk}</a>
+        </div>
+        <ul class="ai-assure">{T.assure.map((a) => <li>{a}</li>)}</ul>
+      </div>
+      <div class="ai-hero-shot">
+        <WindowWidget
+          images={[
+            { src: "/assets/illustrations/alimran-card-dark.png", alt: T.heroAltDark },
+            { src: "/assets/illustrations/alimran-clinic-homepage.png", alt: T.heroAltLight },
+          ]}
+          slidesLabel={T.heroSlidesLabel}
+          chromeColor="sky-shader"
+          loading="eager"
+          sizes="(min-width: 900px) 55vw, 100vw"
+        />
+      </div>
+    </div>
+  </section>
+  <dl class="ai-facts bg-sky dust">
+    {T.facts.map((f) => (
+      <div>
+        <dt>{f.label}</dt>
+        <dd><span class="fact-value">{f.value}</span><span class="fact-note">{f.note}</span></dd>
+      </div>
+    ))}
+  </dl>
+
+  <!-- ─── THE RESULT: one rotating window as the body, with the design
+       notes in a side aside (sticky, mono label, rule, ruled list). Below
+       1056px the aside gives way to a caption bar over the window with
+       prev/next. Slides cross-fade every 5s, pause on hover/focus, and don't
+       autoplay for reduced motion. ─── -->
+  <section class="ai-sec ai-screen" id="design" data-screen data-rotator>
     <div class="container">
-      <h2 class="section-heading">{T.beforeAfterHead}</h2>
-      <p class="showcase-description">{T.designShowcaseDesc}</p>
+      <div class="sec-head-row">
+        <div><span class="eyebrow">{T.designEyebrow}</span><h2 class="sec-h2">{T.designHead}</h2></div>
+        <p>{T.designText}</p>
+      </div>
       <div class="showcase-grid">
         <aside class="design-notes">
           <p class="notes-label">{T.notesLabel}</p>
@@ -332,7 +489,6 @@ const OWNERSHIP = [T.o1, T.o2, T.o3, T.o4];
                         alt={s.label}
                         class:list={["rot-img", { active: first }]}
                         data-href={s.href} data-label={s.label} data-note={s.note}
-                        fetchpriority={first ? "high" : undefined}
                         decoding="async"
                       />
                     );
@@ -358,172 +514,367 @@ const OWNERSHIP = [T.o1, T.o2, T.o3, T.o4];
     </div>
   </section>
 
-
-  <!-- ─── RESULTS: a ruled table, no boxes ─── -->
-  <section class="results-section bg-paper-2">
+  <!-- ─── BEFORE AND AFTER: one pair of windows at a time, then what changed ─── -->
+  <section class="ai-sec bg-paper-2 dust" id="before" data-screen data-cmp>
     <div class="container">
-      <h2 class="section-heading">{T.results}</h2>
-      <dl class="results-table">
-        {RESULTS.map((r) => (
-          <div>
-            <dt>{r.t}</dt>
-            <dd>{r.v}</dd>
-            {r.proof && (
-              <p class="r-proof">
-                <span>{r.proofNote}</span>
-                {r.proof.map((l) => <a href={l.href} target="_blank" rel="noopener">{l.label}</a>)}
-              </p>
-            )}
+      <div class="cmp-head">
+        <div><span class="eyebrow">{T.cmpEyebrow}</span><h2 class="sec-h2">{T.cmpHead}</h2></div>
+        <div class="cmp-tabs" role="tablist" aria-label={T.cmpTabsLabel}>
+          {T.cmpTabs.map((t, i) => (
+            <button type="button" role="tab" class:list={["cmp-tab", { active: i === 0 }]} aria-selected={i === 0 ? "true" : "false"} data-pair={i}>{t}</button>
+          ))}
+        </div>
+      </div>
+      <div class="cmp-pairs">
+        {PAIRS.map((p, i) => (
+          <div class:list={["cmp-pair", { active: i === 0 }]} data-pair-panel={i}>
+            <figure>
+              <WindowWidget src={p.old} alt={`${T.cmpTabs[i]} — ${T.oldLabel}`} />
+              <figcaption><span class="mark bg-peach" aria-hidden="true">✕</span>{T.oldLabel}</figcaption>
+            </figure>
+            <figure>
+              <a href={p.nowHref} target="_blank" rel="noopener" class="window-link">
+                <WindowWidget src={p.now} alt={`${T.cmpTabs[i]} — ${T.newLabel}`} chromeColor={i === 0 ? "sky-shader" : undefined} />
+              </a>
+              <figcaption><span class="mark bg-mint" aria-hidden="true">✓</span>{T.newLabel}</figcaption>
+            </figure>
           </div>
         ))}
-      </dl>
+      </div>
+      <div class="cmp-table" role="table">
+        {T.cmpRows.map((r) => (
+          <div class="cmp-row" role="row">
+            <b role="rowheader">{r.t}</b>
+            <span role="cell" class="cmp-old"><span class="mark bg-peach" aria-hidden="true">✕</span>{r.o}</span>
+            <span role="cell" class="cmp-new"><span class="mark bg-mint" aria-hidden="true">✓</span>{r.n}</span>
+          </div>
+        ))}
+      </div>
+      <p class="r-proof">
+        <span>{T.proofNote}</span>
+        {PROOF.map((l) => <a href={l.href} target="_blank" rel="noopener">{l.label}</a>)}
+      </p>
     </div>
   </section>
 
-  <!-- ─── CHALLENGE & SOLUTION: two plain text columns ─── -->
-  <section class="story">
-    <div class="container story-grid">
-      <div>
-        <h2 class="col-h2">{T.challenge}</h2>
-        <p>{T.challengeDesc}</p>
-      </div>
-      <div>
-        <h2 class="col-h2">{T.solution}</h2>
-        <p>{T.solutionDesc}</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── PAGE-BY-PAGE COMPARISONS ───────────────────────── -->
-  <!-- "Before" windows link to the old site itself, not the Wayback Machine
-       (blocked in Iraq). If the old site goes down, cache those pages and
-       host them ourselves — see docs/notes.md. -->
-  <section class="page-comparisons-section bg-paper-2">
+  <!-- ─── AFTER LAUNCH: the work the centre came back for ─── -->
+  <section class="ai-sec ai-screen" id="since" data-screen>
     <div class="container">
-      <h2 class="section-heading">{T.pageComparisonsHead}</h2>
-      <div class="comparisons-grid">
-        <!-- Homepage -->
-        <div class="comparison-group">
-          <h3 class="comparison-label">{T.homepageLabel}</h3>
-          <div class="comparison-row">
-            <div class="comparison-column">
-              <a href="https://alimranmed.com/" target="_blank" rel="noopener" class="comparison-link window-link">
-                <WindowWidget src="/assets/illustrations/old-homepage.png" alt={isAr ? "الصفحة الرئيسية القديمة" : "Old homepage"} />
-              </a>
-              <p class="comparison-label-small">{T.oldLabel}</p>
-            </div>
-            <div class="comparison-column">
-              <a href={`https://alimran.clinic/${locale}/`} target="_blank" class="comparison-link window-link">
-                <WindowWidget src="/assets/illustrations/new-homepage.png" alt={isAr ? "الصفحة الرئيسية الجديدة" : "New homepage"} chromeColor="sky-shader" />
-              </a>
-              <p class="comparison-label-small">{T.newLabel}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Articles -->
-        <div class="comparison-group">
-          <h3 class="comparison-label">{T.articlesLabel}</h3>
-          <div class="comparison-row">
-            <div class="comparison-column">
-              <a href="https://alimranmed.com/brain-tumor/" target="_blank" rel="noopener" class="comparison-link window-link">
-                <WindowWidget src="/assets/illustrations/old-article-brain-tumor.png" alt={isAr ? "صفحة مقالة قديمة" : "Old article page"} />
-              </a>
-              <p class="comparison-label-small">{T.oldLabel}</p>
-            </div>
-            <div class="comparison-column">
-              <a href={`https://alimran.clinic/${locale}/treatments/brain-tumor/`} target="_blank" class="comparison-link window-link">
-                <WindowWidget src="/assets/illustrations/new-articles-1.png" alt={isAr ? "صفحة مقالة جديدة" : "New article page"} chromeColor="sky-shader" />
-              </a>
-              <p class="comparison-label-small">{T.newLabel}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Library & Discovery -->
-        <div class="comparison-group">
-          <h3 class="comparison-label">{T.libraryLabel}</h3>
-          <div class="comparison-row">
-            <div class="comparison-column">
-              <a href="https://alimranmed.com/rtms/" target="_blank" rel="noopener" class="comparison-link window-link">
-                <WindowWidget src="/assets/illustrations/old-articles-2.png" alt={isAr ? "صفحة قديمة عن TMS" : "Old TMS page"} />
-              </a>
-              <p class="comparison-label-small">{T.oldLabel}</p>
-            </div>
-            <div class="comparison-column">
-              <a href={`https://alimran.clinic/${locale}/library/`} target="_blank" class="comparison-link window-link">
-                <WindowWidget src="/assets/illustrations/library-feature.png" alt={isAr ? "صفحة المكتبة الجديدة" : "New library page"} chromeColor="sky-shader" />
-              </a>
-              <p class="comparison-label-small">{T.newLabel}</p>
-            </div>
-          </div>
-        </div>
+      <span class="eyebrow">{T.sinceEyebrow}</span>
+      <h2 class="sec-h2">{T.sinceHead}</h2>
+      <p class="sec-text">{T.sinceText}</p>
+      <div class="since-grid">
+        {T.since.map((s) => (
+          <article class={`sk since ${s.tone}`}>
+            <span class="since-n" dir="ltr">{s.n}</span>
+            <h3>{s.t}</h3>
+            <p>{s.d}</p>
+          </article>
+        ))}
       </div>
     </div>
   </section>
 
-  <!-- ─── BEFORE / AFTER: the old site's problems next to the new site's features ─── -->
-  <section class="compare">
+  <!-- ─── FOUR LANGUAGES: how the medical translation was checked ─── -->
+  <section class="ai-sec ai-screen board ai-dark" data-sky id="languages" data-screen>
+    <div class="container lang-grid">
+      <div class="lang-text">
+        <span class="eyebrow">{T.langEyebrow}</span>
+        <h2 class="sec-h2">{T.langHead}</h2>
+        <p class="lang-lead">{T.langText}</p>
+        <ol class="lang-steps">
+          {T.langSteps.map((s, i) => (
+            <li><span class="lang-n">{i + 1}</span><span><b>{s.t}</b><span>{s.d}</span></span></li>
+          ))}
+        </ol>
+        <p class="mono-note">{T.langNote}</p>
+      </div>
+      <div class="lang-shot">
+        <WindowWidget
+          images={[
+            { src: "/assets/illustrations/lang-tr.png", alt: T.langAltTr },
+            { src: "/assets/illustrations/lang-ku.png", alt: T.langAltKu },
+          ]}
+          slidesLabel={T.langSlidesLabel}
+          sizes="(min-width: 900px) 40vw, 100vw"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── THE METHOD: five steps ─── -->
+  <section class="ai-sec ai-screen bg-paper-2 dust" id="method" data-screen>
     <div class="container">
-      <h2 class="section-heading">{T.compareHead}</h2>
-      <div class="compare-grid">
-        <div>
-          <h3 class="list-h3"><span class="mark bg-peach">✕</span>{T.problemsHead}</h3>
-          <ul class="mark-list">
-            {PROBLEMS.map((p) => <li><span class="mark bg-peach" aria-hidden="true">✕</span>{p}</li>)}
-          </ul>
-        </div>
-        <div>
-          <h3 class="list-h3"><span class="mark bg-mint">✓</span>{T.featuresHead}</h3>
-          <ul class="mark-list">
-            {FEATURES.map((f) => <li><span class="mark bg-mint" aria-hidden="true">✓</span>{f}</li>)}
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── PROCESS: a numbered list down a line ─── -->
-  <section class="process-section">
-    <div class="container narrow">
-      <h2 class="section-heading">{T.processHead}</h2>
-      <ol class="process-list">
-        {STEPS.map((s, i) => (
-          <li>
-            <span class="num">{i + 1}</span>
-            <div>
-              <h3>{s.t}</h3>
-              <p>{s.d}</p>
-            </div>
-          </li>
+      <span class="eyebrow">{T.processEyebrow}</span>
+      <h2 class="sec-h2">{T.processHead}</h2>
+      <ol class="steps">
+        {T.steps.map((s, i) => (
+          <li><span class="step-n">{i + 1}</span><b>{s.t}</b><span>{s.d}</span></li>
         ))}
       </ol>
-      <div class="tech">
-        <h3>{T.technicalHead}</h3>
-        <ul class="tags">
-          {TECH.map((t) => <li>{t}</li>)}
-        </ul>
-      </div>
     </div>
   </section>
 
-  <!-- ─── OWNERSHIP: inline check list on a band ─── -->
-  <section class="ownership-section bg-lilac">
-    <div class="container own-row">
-      <h2>{T.ownershipHead}</h2>
-      <ul>
-        {OWNERSHIP.map((o) => (
+  <!-- ─── WHAT YOU GET ─── -->
+  <section class="ai-sec ai-screen" id="get" data-screen>
+    <div class="container">
+      <span class="eyebrow">{T.getEyebrow}</span>
+      <h2 class="sec-h2">{T.getHead}</h2>
+      <ul class="outcomes">
+        {T.outcomes.map((o) => (
           <li>
-            <svg class="check" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5l5 5 13-14" fill="none" stroke="#1f1f1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-            {o}
+            <svg class="ico" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" set:html={ICONS[o.icon]}></svg>
+            <span><b>{o.t}</b><span>{o.d}</span></span>
           </li>
         ))}
       </ul>
     </div>
   </section>
 
+  <!-- ─── PRICING ─── -->
+  <section class="ai-sec bg-paper-2 dust" id="pricing" data-screen>
+    <div class="container">
+      <span class="eyebrow">{T.priceEyebrow}</span>
+      <h2 class="sec-h2">{T.priceHead}</h2>
+      <p class="sec-text">{T.priceText}</p>
+      <!-- A light calculator: it opens on the simplest setup and the estimate
+           grows with the pages and every option ticked. The script reads the
+           rates and each option's price from the markup. -->
+      <div class="calc" data-calc data-rates={JSON.stringify(RATES)} aria-label={T.calc.label}>
+        <form class="calc-form" onsubmit="return false">
+          <div class="calc-top">
+          <div class="calc-field">
+            <label for="calc-pages">{T.calc.pages}</label>
+            <div class="calc-range">
+              <input id="calc-pages" type="range" min={MIN_PAGES} max="1000" step="25" value={MIN_PAGES} data-calc-pages />
+              <output for="calc-pages"><b dir="ltr" data-calc-pages-out>{MIN_PAGES}</b> {T.calc.pagesUnit}</output>
+            </div>
+          </div>
+          <div class="calc-field calc-langs">
+            <span class="calc-label" id="calc-langs-label" title={T.calc.langsHint}>{T.calc.langs}</span>
+            <div class="calc-step" role="group" aria-labelledby="calc-langs-label">
+              <button type="button" data-calc-step="-1" aria-label={T.calc.less}>−</button>
+              <output dir="ltr" data-calc-langs aria-live="polite">0</output>
+              <button type="button" data-calc-step="1" aria-label={T.calc.more}>+</button>
+            </div>
+          </div>
+          </div>
+          {GROUPS_OPT.map((g) => (
+            <fieldset class="calc-group">
+              <legend>{isAr ? g.ar : g.en}</legend>
+              {g.items.map((o) => (
+                <label class="calc-opt" title={isAr ? o.hintAr : o.hintEn}>
+                  <input type="checkbox" data-opt={o.id} data-price={o.price ?? 0} data-per-page={o.perPage ?? 0} data-monthly={o.monthly ? "1" : undefined} data-needs-server={o.server ? "1" : undefined} />
+                  <span class="calc-opt-text">{isAr ? o.ar : o.en}</span>
+                  <span class="calc-opt-price"><bdi dir="ltr">{usd(o.perPage ?? o.price ?? 0)}</bdi>{o.perPage ? ` ${T.calc.perPage}` : o.monthly ? ` ${T.calc.perMonth}` : ""}</span>
+                </label>
+              ))}
+            </fieldset>
+          ))}
+        </form>
+        <div class="sk calc-out bg-butter" aria-live="polite">
+          <span class="eyebrow">{T.calc.estimate}</span>
+          <p class="calc-total"><span class="calc-n" dir="ltr" data-calc-total>{usd(BASE_PRICE)}</span><span class="calc-per">{T.calc.once}</span></p>
+          <p class="calc-monthly" hidden data-calc-monthly>{T.calc.monthly} <b dir="ltr" data-calc-monthly-n></b></p>
+          <a class="skb skb-paper calc-cta" href={L("/contact/")}>{T.calc.cta}</a>
+          <p class="calc-note">{T.calc.note}</p>
+        </div>
+      </div>
+      <p class="plan-note">{T.priceNote}</p>
+    </div>
+  </section>
+
+  <!-- ─── QUESTIONS ─── -->
+  <section class="ai-sec ai-screen" id="questions" data-screen>
+    <div class="container faq-wrap">
+      <div class="faq-head">
+        <span class="eyebrow">{T.faqEyebrow}</span>
+        <h2 class="sec-h2">{T.faqHead}</h2>
+      </div>
+      <div class="faq">
+        {T.faq.map((f) => (
+          <details>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- The side menu: one dot per screen (wide screens); a progress line on small ones. -->
+  <nav class="ai-dots" aria-label={STOPS_LABEL}>
+    {STOPS.map((n) => (
+      <a href={`#${n.id}`} data-dot={n.id}><span class="ai-dot-lbl">{isAr ? n.ar : n.en}</span><span class="ai-dot" aria-hidden="true"></span></a>
+    ))}
+  </nav>
+  <span class="ai-progress" aria-hidden="true" data-ai-progress></span>
+
 </BaseLayout>
 
+<script is:inline>
+  // The page piece by piece (as on the other product pages): each screen's
+  // parts rise into place as it is reached and leave again when scrolled back
+  // up past (never for reduced motion, and nothing is hidden without this
+  // script), the side menu marks the screen in view, and a line at the bottom
+  // of small screens shows how far down the page you are.
+  (function () {
+    var ios = [], onScroll = null;
+    var GROUPS = ".calc, .since-grid, .lang-steps, .outcomes, .steps, .faq, .ai-hero-text, .cmp-table";
+    function clean() {
+      ios.forEach(function (o) { o.disconnect(); }); ios = [];
+      if (onScroll) { window.removeEventListener("scroll", onScroll); onScroll = null; }
+    }
+    function init() {
+      clean();
+      var screens = document.querySelectorAll("[data-screen]");
+      if (!screens.length || !("IntersectionObserver" in window)) return;
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        var show = function (el) { el.style.transitionDelay = el.getAttribute("data-rv-delay") || "0ms"; el.classList.add("ai-in"); };
+        var gone = function (el) { el.style.transitionDelay = "0ms"; el.classList.remove("ai-in"); };
+        var io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) show(e.target); else if (e.boundingClientRect.top > 0) gone(e.target); });
+        }, { rootMargin: "0px 0px -10% 0px", threshold: 0.05 });
+        var out = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (e.isIntersecting) { e.target.setAttribute("data-rv-up", ""); show(e.target); return; }
+            // Only a part that had risen above this line leaves when it drops below it again.
+            if (e.boundingClientRect.top <= 0 || !e.target.hasAttribute("data-rv-up")) return;
+            e.target.removeAttribute("data-rv-up");
+            gone(e.target);
+          });
+        }, { rootMargin: "0px 0px -30% 0px" });
+        ios.push(io, out);
+        var hide = function (el, n) {
+          el.classList.add("ai-rv");
+          el.setAttribute("data-rv-delay", Math.min(n, 6) * 90 + "ms");
+          io.observe(el);
+          out.observe(el);
+        };
+        var walk = function (el, n) {
+          var g = el.matches(GROUPS) ? el : el.querySelector(GROUPS);
+          if (g) { [].forEach.call(g.children, hide); return; }
+          hide(el, n);
+        };
+        screens.forEach(function (sc) {
+          var c = sc.querySelector(":scope > .container");
+          if (c) [].forEach.call(c.children, walk);
+        });
+      }
+      var dots = document.querySelectorAll("[data-dot]");
+      if (dots.length) {
+        var light = function (id) {
+          dots.forEach(function (d) {
+            var on = d.getAttribute("data-dot") === id;
+            d.classList.toggle("on", on);
+            if (on) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
+          });
+        };
+        var spy = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) light(e.target.id); });
+        }, { rootMargin: "-45% 0px -45% 0px" });
+        ios.push(spy);
+        dots.forEach(function (d) { var t = document.getElementById(d.getAttribute("data-dot")); if (t) spy.observe(t); });
+        spy.observe(screens[0]); // the hero has no id: no dot is lit there
+      }
+      var bar = document.querySelector("[data-ai-progress]");
+      if (bar) {
+        var tick = false;
+        onScroll = function () {
+          if (tick) return; tick = true;
+          requestAnimationFrame(function () {
+            tick = false;
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ")";
+          });
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+      }
+      // Before and after: one pair of windows at a time.
+      var cmp = document.querySelector("[data-cmp]");
+      if (cmp && !cmp.hasAttribute("data-cmp-on")) {
+        cmp.setAttribute("data-cmp-on", "");
+        var tabs = cmp.querySelectorAll(".cmp-tab"), panels = cmp.querySelectorAll(".cmp-pair");
+        tabs.forEach(function (t) {
+          t.addEventListener("click", function () {
+            var k = t.getAttribute("data-pair");
+            tabs.forEach(function (b) { var on = b === t; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+            panels.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-pair-panel") === k); });
+          });
+        });
+      }
+    }
+    document.addEventListener("astro:page-load", init);
+    document.addEventListener("astro:before-swap", clean);
+    init();
+  })();
+</script>
+
+<script is:inline>
+  // The price calculator: the pages, the added languages and every ticked
+  // option in; one total out. Rates come from data-rates and
+  // each option's price from its checkbox.
+  (function () {
+    function init() {
+      var root = document.querySelector("[data-calc]");
+      if (!root || root.hasAttribute("data-calc-on")) return;
+      root.setAttribute("data-calc-on", "");
+      var R = JSON.parse(root.getAttribute("data-rates"));
+      var q = function (s) { return root.querySelector(s); };
+      var pages = q("[data-calc-pages]"), langsOut = q("[data-calc-langs]");
+      var opts = [].slice.call(root.querySelectorAll("[data-opt]"));
+      var server = q('[data-opt="server"]');
+      var langs = 0;
+      var r50 = function (n) { return Math.round(n / 50) * 50; };
+      var usd = function (n) { return "$" + n.toLocaleString("en-US"); };
+      function draw() {
+        var p = Number(pages.value);
+        // The server comes with anything that needs one.
+        var needs = opts.some(function (o) { return o.checked && o.hasAttribute("data-needs-server"); });
+        if (needs) server.checked = true;
+        server.disabled = needs;
+        var rebuild = r50(R.rebuildBase + R.rebuildPerPage * p);
+        var once = rebuild, monthly = 0;
+        if (langs) {
+          var lang = langs * r50(R.langBase + R.langPerPage * p);
+          once += lang;
+        }
+        opts.forEach(function (o) {
+          if (!o.checked) return;
+          var per = Number(o.getAttribute("data-per-page"));
+          var cost = per ? Math.max(50, r50(per * p)) : Number(o.getAttribute("data-price"));
+          if (o.hasAttribute("data-monthly")) { monthly += cost; return; }
+          once += cost;
+        });
+        q("[data-calc-pages-out]").textContent = p;
+        langsOut.textContent = langs;
+        q("[data-calc-total]").textContent = usd(once);
+        q("[data-calc-monthly]").hidden = !monthly;
+        q("[data-calc-monthly-n]").textContent = usd(monthly);
+        // The filled part of the slider's track.
+        pages.style.setProperty("--fill", ((p - pages.min) / (pages.max - pages.min) * 100) + "%");
+      }
+      pages.addEventListener("input", draw);
+      opts.forEach(function (o) { o.addEventListener("change", draw); });
+      root.querySelectorAll("[data-calc-step]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          langs = Math.max(0, Math.min(6, langs + Number(b.getAttribute("data-calc-step"))));
+          draw();
+        });
+      });
+      draw();
+    }
+    document.addEventListener("astro:page-load", init);
+    init();
+  })();
+</script>
+
+<style is:global>
+  /* Set by the script above on the parts of each screen. */
+  .ai-rv { opacity: 0; transform: translateY(26px); transition: opacity 620ms ease, transform 620ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .ai-rv.ai-in { opacity: 1; transform: none; }
+</style>
 
 <script is:inline>
   // Rotating design window: cross-fade through the slides, keep the
@@ -603,40 +954,72 @@ const OWNERSHIP = [T.o1, T.o2, T.o3, T.o4];
     padding: 0 var(--k-gutter-desktop);
   }
 
-
-
-
-
-  /* Hero button arrow points the reading direction. */
-  :global(html[dir="rtl"]) .ba-cta svg { transform: scaleX(-1); }
-
-  /* The new design: rotating window + design-notes aside */
-  .showcase { padding: var(--k-space-10) 0; }
-  .showcase-description {
-    margin: 0 auto var(--k-space-9);
-    max-width: 60ch;
-    font-size: 18px;
-    line-height: 1.7;
-    color: var(--k-ink-muted);
-    text-align: center;
-  }
-  /* Desktop: narrow sticky aside + the window as the body. */
-  .showcase-grid {
-    display: grid;
-    grid-template-columns: 240px minmax(0, 1fr);
-    gap: 56px;
-    align-items: start;
-  }
-  .showcase-body { min-width: 0; max-width: 720px; }
-  .design-notes { min-width: 0; position: sticky; top: 112px; }
-  .notes-label {
-    margin: 0 0 14px;
+  /* ─── Shared pieces ─── */
+  .eyebrow {
+    display: block;
     font-family: var(--k-font-mono);
-    font-size: 12px;
+    font-size: 13px;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--k-ink-muted);
+    color: #4a4a4a;
   }
+  :global(html[dir="rtl"]) .eyebrow { font-family: var(--k-font-sans); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+  .sec-h2 { margin: 14px 0 0; font-size: clamp(30px, 3.4vw, 44px); line-height: 1.15; }
+  .sec-text { margin: 16px 0 0; max-width: 660px; font-size: 17px; line-height: 1.65; }
+  .ico { fill: none; stroke: var(--k-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .ai-sec { padding: 96px 0; border-top: 2px solid var(--k-ink); scroll-margin-top: 92px; }
+  .ai-dark { color: var(--k-chalk); }
+  .ai-dark .eyebrow { color: #a8b4ac; }
+  .ai-dark .sec-h2 { color: var(--k-chalk); }
+  .mark {
+    width: 24px; height: 24px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 2px solid var(--k-ink); border-radius: 50%;
+    font-size: 12px; font-weight: 700; line-height: 1; color: var(--k-ink);
+  }
+  .sec-head-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; margin-bottom: 36px; }
+  .sec-head-row p { margin: 0; max-width: 460px; font-size: 16px; line-height: 1.6; }
+
+  /* ─── Hero + facts ─── */
+  .ai-hero { padding: 64px 0 72px; }
+  .ai-hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
+  .ai-hero-text { display: flex; flex-direction: column; gap: 20px; }
+  .ai-hero h1 { margin: 0; font-size: clamp(40px, 4.4vw, 62px); line-height: 1.04; letter-spacing: -0.03em; }
+  :global(html[dir="rtl"]) .ai-hero h1 { letter-spacing: 0; line-height: 1.25; }
+  .ai-lead { margin: 0; font-size: clamp(19px, 1.8vw, 23px); line-height: 1.4; font-weight: 600; }
+  .ai-sub { margin: 0; font-size: 17px; line-height: 1.65; color: #2b3238; }
+  .ai-actions { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0; }
+  .ext { margin-inline-start: 8px; font-size: 0.9em; }
+  .ai-assure { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  .ai-assure li { position: relative; padding-inline-start: 22px; font-size: 14.5px; font-weight: 600; color: #2b3238; }
+  .ai-assure li::before { content: ""; position: absolute; inset-inline-start: 0; top: 0.42em; width: 12px; height: 7px; border-left: 2px solid var(--k-ink); border-bottom: 2px solid var(--k-ink); transform: rotate(-45deg); transform-origin: center; }
+  /* The window shows the homepage at the size of the other projects'
+     pictures on the site (1200x1252), whole, as on the Medical Bear page. */
+  .ai-hero-shot { min-width: 0; align-self: center; }
+
+  .ai-facts {
+    margin: 0;
+    padding-inline: calc(max(0px, (100vw - var(--k-max)) / 2) + var(--k-gutter-desktop));
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 2px solid var(--k-ink);
+  }
+  .ai-facts > div { padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 8px; }
+  .ai-facts > div:first-child { padding-inline-start: 0; }
+  .ai-facts > div:last-child { padding-inline-end: 0; }
+  .ai-facts > div + div { border-inline-start: 2px solid var(--k-ink); }
+  .ai-facts dt { font-family: var(--k-font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #33404a; }
+  :global(html[dir="rtl"]) .ai-facts dt { font-family: var(--k-font-sans); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+  .ai-facts dd { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .fact-value { font-family: var(--k-font-serif); font-size: clamp(26px, 2.5vw, 36px); line-height: 1.1; font-weight: 700; }
+  .fact-note { font-size: 15px; line-height: 1.5; color: #2b3238; }
+
+  /* ─── The result: rotating window + design-notes aside ─── */
+  .showcase-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 56px; align-items: start; }
+  /* The window is sized by the screen's height, so the whole page fits beside its notes. */
+  .showcase-body { min-width: 0; justify-self: center; width: min(100%, 720px, calc((100svh - 330px) * 0.86)); min-width: 280px; }
+  .design-notes { min-width: 0; }
+  .notes-label { margin: 0 0 14px; font-family: var(--k-font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-ink-muted); }
   .notes-rule { display: block; border-top: 2px solid var(--k-ink); }
   .design-notes ol { margin: 0; padding: 0; list-style: none; }
   .note {
@@ -659,16 +1042,10 @@ const OWNERSHIP = [T.o1, T.o2, T.o3, T.o4];
   /* Only the current page shows its comment, keeping the aside short. */
   .note span { display: none; font-size: 14px; line-height: 1.5; }
   .note:hover { color: var(--k-ink); }
-  .note.active {
-    border-inline-start-color: var(--k-ink);
-    background: var(--k-butter);
-    color: var(--k-ink);
-  }
+  .note.active { border-inline-start-color: var(--k-ink); background: var(--k-butter); color: var(--k-ink); }
   .note.active strong { font-weight: 700; }
   .note.active span { display: block; }
-
   .rot-open { position: absolute; inset: 0; display: block; }
-
   /* Small screens only: a translucent bar over the bottom of the
      screenshot with the page name, its note and prev/next buttons. */
   .rot-overlay {
@@ -691,304 +1068,296 @@ const OWNERSHIP = [T.o1, T.o2, T.o3, T.o4];
   .rot-count { margin-inline-start: 6px; font-family: var(--k-font-mono); font-size: 12px; font-weight: 500; color: var(--k-chalk-muted); }
   .rot-note { font-size: 14px; line-height: 1.45; }
   .rot-nav {
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1.5px solid var(--k-chalk);
-    border-radius: 50%;
-    background: transparent;
-    color: var(--k-chalk);
-    cursor: pointer;
+    width: 40px; height: 40px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid var(--k-chalk); border-radius: 50%;
+    background: transparent; color: var(--k-chalk); cursor: pointer;
   }
   .rot-nav:hover, .rot-nav:focus-visible { background: rgba(236, 238, 230, 0.15); }
   :global(html[dir="rtl"]) .flip-rtl svg { transform: scaleX(-1); }
-
   .rot-window { padding: 0; }
-  .rot-stage {
-    position: relative;
-    aspect-ratio: 1269 / 1424;
-    background: #f5f5f5;
-    overflow: hidden;
-  }
-  .rot-img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top;
-    opacity: 0;
-    transition: opacity 600ms ease;
-  }
+  .rot-stage { position: relative; aspect-ratio: 683 / 768; background: #f5f5f5; overflow: hidden; }
+  .rot-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity 600ms ease; }
   .rot-img.active { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .rot-img, .note { transition: none; } }
 
-  /* Page-by-Page Comparisons */
-  .page-comparisons-section {
-    padding: var(--k-space-10) 0;
+  /* ─── Before and after ─── */
+  .cmp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 28px 40px; flex-wrap: wrap; margin-bottom: 32px; }
+  .cmp-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cmp-tab {
+    height: 38px; padding: 0 16px;
+    border: 2px solid var(--k-ink); border-radius: 999px;
+    background: var(--k-paper); color: var(--k-ink);
+    font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
   }
-
-  .comparisons-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--k-space-9);
-  }
-
-  .comparison-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-5);
-  }
-
-  .comparison-label {
-    margin: 0;
-    font-size: clamp(20px, 2.5vw, 28px);
-    font-weight: 700;
-    color: var(--k-ink);
-    text-align: center;
-  }
-
-  .comparison-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--k-space-6);
-  }
-
-  .comparison-column {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-4);
-  }
-
-  .comparison-link {
-    text-decoration: none;
-    display: block;
-    cursor: pointer;
-  }
-
-  .comparison-label-small {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 500;
-    text-align: center;
-    color: var(--k-ink-muted);
-    font-family: var(--k-font-mono);
-    letter-spacing: 0.05em;
-  }
-
-
-  .section-heading {
-    margin: 0 0 var(--k-space-8);
-    font-size: clamp(32px, 5vw, 48px);
-    color: var(--k-ink);
-    font-weight: 700;
-    text-align: center;
-  }
-
-  /* Challenge & solution: two text columns */
-  .story { padding: var(--k-space-10) 0; }
-  .story-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 64px;
-  }
-  .col-h2 {
-    margin: 0 0 var(--k-space-4);
-    font-size: clamp(26px, 3.4vw, 34px);
-    font-weight: 700;
-    color: var(--k-ink);
-  }
-  .story p { margin: 0; font-size: 17px; line-height: 1.75; color: var(--k-ink); }
-
-  /* Before / after: two marked lists side by side */
-  .compare { padding: var(--k-space-10) 0; }
-  .compare-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 64px;
-  }
-  .list-h3 {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0 0 20px;
-    padding-bottom: 14px;
-    border-bottom: 2px solid var(--k-ink);
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--k-ink);
-  }
-  .mark-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .mark-list li {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    font-size: 17px;
-    line-height: 1.5;
-    color: var(--k-ink);
-  }
-  .mark {
-    width: 26px;
-    height: 26px;
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid var(--k-ink);
-    border-radius: 50%;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--k-ink);
-  }
-
-  /* Results: a ruled table, label over value */
-  .results-section { padding: var(--k-space-10) 0; }
-  .results-table {
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 40px;
-    border-top: 2px solid var(--k-ink);
-  }
-  .results-table div {
-    padding: 22px 0;
-    border-bottom: 2px solid var(--k-ink);
-  }
-  .results-table dt {
-    font-family: var(--k-font-mono);
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--k-ink-muted);
-    margin-bottom: 8px;
-  }
-  .results-table dd { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.45; color: var(--k-ink); }
-  .r-proof { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
-  .r-proof a {
-    color: var(--k-ink);
-    text-decoration: underline;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 4px;
-  }
+  .cmp-tab.active { background: var(--k-ink); color: var(--k-paper); }
+  .cmp-tab:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+  .cmp-pair { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; max-width: min(980px, calc((100svh - 400px) * 1.7)); min-width: min(100%, 560px); margin: 0 auto; }
+  .cmp-pair.active { display: grid; }
+  .cmp-pair figure { margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .cmp-pair figcaption { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--k-font-mono); font-size: 14px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+  :global(html[dir="rtl"]) .cmp-pair figcaption { font-family: var(--k-font-sans); font-size: 16px; letter-spacing: 0; }
+  .cmp-table { margin-top: 44px; border-top: 2px solid var(--k-ink); }
+  .cmp-row { display: grid; grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr); gap: 12px 32px; padding: 16px 0; border-bottom: 2px solid var(--k-ink); align-items: start; }
+  .cmp-row b { font-size: 17px; }
+  .cmp-row span[role="cell"] { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 1.5; }
+  .cmp-old { color: #4a4a4a; }
+  .cmp-new { font-weight: 600; }
+  .r-proof { margin: 18px 0 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14.5px; }
+  .r-proof a { color: var(--k-ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
   .r-proof a::after { content: " ↗"; }
-  .r-proof a:hover { text-decoration-color: var(--k-sky); }
 
-  /* Process: numbered list down a line, then the tech tags */
-  .process-section {
-    padding: var(--k-space-10) 0;
-    background: var(--k-paper-2);
-    border-top: 2px solid var(--k-ink);
+  /* ─── After launch: three cards ─── */
+  .since-grid { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .since { padding: 26px 26px 28px; display: flex; flex-direction: column; gap: 12px; }
+  .since-n { font-family: var(--k-font-serif); font-size: clamp(52px, 5vw, 76px); line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
+  :global(html[dir="rtl"]) .since-n { font-family: "Newsreader", Georgia, serif; text-align: end; }
+  .since h3 { margin: 0; font-size: 22px; line-height: 1.25; }
+  .since p { margin: 0; font-size: 15.5px; line-height: 1.6; }
+
+  /* ─── Four languages ─── */
+  .lang-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; align-items: center; }
+  .lang-lead { margin: 18px 0 0; font-size: 17px; line-height: 1.65; color: #d5dad2; }
+  .lang-steps { margin: 26px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+  .lang-steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .lang-n { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--k-chalk); border-radius: 50%; font-family: var(--k-font-serif); font-size: 17px; font-weight: 700; color: var(--k-butter); }
+  .lang-steps li > span:last-child { display: flex; flex-direction: column; gap: 3px; }
+  .lang-steps b { font-size: 17px; color: var(--k-chalk); }
+  .lang-steps li > span:last-child > span { font-size: 15px; line-height: 1.55; color: #c9d2cc; }
+  .mono-note { margin: 22px 0 0; font-size: 14px; line-height: 1.6; color: #a8b4ac; }
+  .lang-shot { min-width: 0; justify-self: center; width: min(100%, calc((100svh - 230px) * 0.86)); min-width: 260px; }
+  .lang-shot :global(.widget) { border-color: var(--k-chalk); box-shadow: 6px 6px 0 -2px var(--k-board), 6px 6px 0 0 var(--k-chalk-dim); }
+
+  /* ─── The method ─── */
+  .steps { margin: 44px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .steps li { padding: 0 22px 8px; display: flex; flex-direction: column; gap: 10px; }
+  .steps li:first-child { padding-inline-start: 0; }
+  .steps li:last-child { padding-inline-end: 0; }
+  .steps li + li { border-inline-start: 2px dashed var(--k-ink); }
+  .step-n { font-family: var(--k-font-serif); font-size: 40px; line-height: 1; font-weight: 700; }
+  .steps b { font-size: 19px; line-height: 1.3; }
+  .steps span:last-child { font-size: 15.5px; line-height: 1.6; }
+
+  /* ─── What you get ─── */
+  .outcomes { margin: 40px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--k-ink); }
+  .outcomes li { padding: 26px 28px 28px; display: flex; gap: 16px; border-bottom: 2px solid var(--k-ink); }
+  .outcomes li:nth-child(3n + 1) { padding-inline-start: 0; }
+  .outcomes li:nth-child(3n) { padding-inline-end: 0; }
+  .outcomes li:nth-last-child(-n + 3) { border-bottom: 0; }
+  .outcomes li > span { display: flex; flex-direction: column; gap: 4px; }
+  .outcomes b { font-size: 18px; }
+  .outcomes li > span > span { font-size: 15px; line-height: 1.5; }
+
+  /* ─── Pricing: a light calculator ─── */
+  .calc { margin-top: 44px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px; align-items: start; }
+  .calc-form { display: flex; flex-direction: column; gap: 0; border-top: 2px solid var(--k-ink); }
+  .calc-field, .calc-check { padding: 18px 0; border-bottom: 2px solid var(--k-ink); }
+  .calc-field > label, .calc-label { display: block; font-size: 19px; font-weight: 700; }
+  .calc-hint { margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #4a4a4a; }
+  .calc-range { margin-top: 10px; display: flex; align-items: center; gap: 20px; }
+  .calc-range output { flex-shrink: 0; min-width: 118px; font-size: 16px; font-weight: 600; text-align: end; }
+  .calc-range output b { font-family: var(--k-font-serif); font-size: 30px; line-height: 1; }
+  :global(html[dir="rtl"]) .calc-range output b, :global(html[dir="rtl"]) .calc-step output { font-family: "Newsreader", Georgia, serif; }
+  .calc-range input {
+    flex: 1; min-width: 0; height: 28px; margin: 0; padding: 0; border: 0; box-shadow: none;
+    -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
   }
-  .narrow { max-width: 860px; }
-  .process-list {
+  .calc-range input::-webkit-slider-runnable-track { height: 10px; border: 2px solid var(--k-ink); border-radius: 999px; background: linear-gradient(to right, var(--k-mint) var(--fill, 26%), var(--k-paper) var(--fill, 26%)); }
+  :global(html[dir="rtl"]) .calc-range input::-webkit-slider-runnable-track { background: linear-gradient(to left, var(--k-mint) var(--fill, 26%), var(--k-paper) var(--fill, 26%)); }
+  .calc-range input::-moz-range-track { height: 6px; border: 2px solid var(--k-ink); border-radius: 999px; background: var(--k-paper); }
+  .calc-range input::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--k-mint); }
+  .calc-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 2px solid var(--k-ink); border-radius: 50%; background: var(--k-butter); box-shadow: 2px 2px 0 var(--k-ink); }
+  .calc-range input::-moz-range-thumb { width: 22px; height: 22px; border: 2px solid var(--k-ink); border-radius: 50%; background: var(--k-butter); box-shadow: 2px 2px 0 var(--k-ink); }
+  .calc-range input:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 4px; border-radius: 999px; }
+  .calc-step { margin-top: 10px; display: inline-flex; align-items: center; border: 2px solid var(--k-ink); border-radius: 999px; background: var(--k-paper); overflow: hidden; }
+  .calc-step button { width: 46px; height: 42px; border: 0; background: transparent; color: var(--k-ink); font: inherit; font-size: 22px; font-weight: 600; line-height: 1; cursor: pointer; }
+  .calc-step button:hover, .calc-step button:focus-visible { background: var(--k-butter); }
+  .calc-step output { min-width: 48px; text-align: center; font-family: var(--k-font-serif); font-size: 24px; font-weight: 700; border-inline: 2px solid var(--k-ink); line-height: 42px; }
+  /* Compact: the size on one row, then each group of options as a row of
+     chips (name and price); a chip's longer description is its tooltip. */
+  .calc-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 36px; border-bottom: 2px solid var(--k-ink); }
+  .calc-top .calc-field { border-bottom: 0; padding: 18px 0; }
+  .calc-langs { display: flex; flex-direction: column; gap: 0; }
+  .calc-group { margin: 0; padding: 14px 0 16px; border: 0; border-bottom: 2px solid var(--k-ink); min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .calc-group legend { padding: 0 0 10px; font-family: var(--k-font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #4a4a4a; }
+  :global(html[dir="rtl"]) .calc-group legend { font-family: var(--k-font-sans); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+  .calc-opt {
     position: relative;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 40px; padding: 6px 12px;
+    border: 2px solid var(--k-ink); border-radius: 999px;
+    background: var(--k-paper);
+    font-size: 15px; font-weight: 600; line-height: 1.25;
+    cursor: pointer; user-select: none;
+    transition: background-color 140ms ease;
+  }
+  .calc-opt input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+  .calc-opt::before { content: ""; width: 16px; height: 16px; flex-shrink: 0; border: 2px solid var(--k-ink); border-radius: 50%; background: var(--k-paper); }
+  .calc-opt:has(input:checked) { background: var(--k-mint); }
+  .calc-opt:has(input:checked)::before { background: var(--k-ink) url("/assets/icons/check.svg") center / 10px no-repeat; filter: none; box-shadow: inset 0 0 0 2px var(--k-mint); }
+  .calc-opt:has(input:focus-visible) { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+  .calc-opt:has(input:disabled) { cursor: default; }
+  .calc-opt-price { padding-inline-start: 8px; border-inline-start: 2px solid color-mix(in srgb, var(--k-ink) 30%, transparent); font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .calc-monthly { margin: -8px 0 0; font-size: 17px; font-weight: 600; }
+  .calc-monthly[hidden] { display: none; }
+  .calc-check { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 14px; align-items: start; cursor: pointer; }
+  .calc-check input { width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--k-ink); cursor: pointer; }
+  .calc-check > span { display: flex; flex-direction: column; gap: 4px; }
+  .calc-check b { font-size: 19px; }
+  .calc-check > span > span { font-size: 15px; line-height: 1.55; color: #4a4a4a; }
+  .calc-out { padding: 28px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 116px; }
+  .calc-total { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+  .calc-n { font-family: var(--k-font-serif); font-size: clamp(52px, 5.4vw, 76px); line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
+  :global(html[dir="rtl"]) .calc-n { font-family: "Newsreader", Georgia, serif; }
+  .calc-per { font-size: 16px; font-weight: 600; color: #4a4a4a; }
+  .calc-cta { width: 100%; }
+  .calc-note { margin: 0; font-size: 14px; line-height: 1.55; color: #33404a; }
+  .plan-note { margin: 28px 0 0; max-width: 780px; font-size: 14.5px; line-height: 1.6; color: #4a4a4a; }
+
+  /* ─── Questions ─── */
+  .faq-wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 56px; align-items: start; }
+  .faq { border-top: 2px solid var(--k-ink); }
+  .faq details { border-bottom: 2px solid var(--k-ink); }
+  .faq summary { position: relative; padding: 20px 0; padding-inline-end: 44px; font-size: 19px; font-weight: 600; line-height: 1.4; cursor: pointer; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--k-ink); border-radius: 50%; font-size: 18px; line-height: 1; background: var(--k-paper); }
+  .faq details[open] summary::after { content: "–"; background: var(--k-butter); }
+  .faq summary:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+  .faq p { margin: 0 0 22px; max-width: 640px; font-size: 16.5px; line-height: 1.65; color: #2b3238; }
+
+  /* ─── One screen per idea (wide, tall-enough windows) ─── */
+  @media (min-width: 1056px) and (min-height: 660px) {
+    .ai-screen { min-height: calc(100svh - 92px); display: flex; align-items: center; padding: 56px 0; }
+    .ai-screen > .container { width: 100%; }
+  }
+
+  /* The side menu */
+  .ai-dots {
+    position: fixed;
+    inset-inline-end: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    display: none;
     flex-direction: column;
-    gap: 28px;
+    gap: 2px;
+    padding: 8px 6px;
+    border: 2px solid var(--k-ink);
+    border-radius: 999px;
+    background: var(--k-paper);
   }
-  .process-list li { position: relative; display: flex; gap: 20px; align-items: flex-start; }
-  /* Connector from each circle down to the next one (none after the last). */
-  .process-list li:not(:last-child)::before {
-    content: "";
+  .ai-dots a { position: relative; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--k-ink); text-decoration: none; }
+  .ai-dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--k-ink); background: transparent; transition: transform 200ms ease, background-color 200ms ease; }
+  .ai-dots a.on .ai-dot { background: var(--k-ink); transform: scale(1.35); }
+  .ai-dots a:hover .ai-dot, .ai-dots a:focus-visible .ai-dot { background: var(--k-butter); }
+  .ai-dot-lbl {
     position: absolute;
-    top: 44px;
-    bottom: -28px;
-    inset-inline-start: 21px;
-    border-inline-start: 3px solid var(--k-ink);
-  }
-  .num {
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2.5px solid var(--k-ink);
-    border-radius: 50%;
-    background: var(--k-paper);
-    font-family: var(--k-font-mono);
-    font-size: 18px;
+    inset-inline-end: 30px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 4px 10px;
+    border: 2px solid var(--k-ink);
+    border-radius: 999px;
+    background: var(--k-butter);
+    font-size: 13px;
     font-weight: 600;
-    color: var(--k-ink);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
   }
-  .process-list h3 { margin: 8px 0 4px; font-size: 20px; font-weight: 700; color: var(--k-ink); }
-  .process-list p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--k-ink-muted); }
-
-  .tech { margin-top: 48px; }
-  .tech h3 { margin: 0 0 16px; font-size: 20px; font-weight: 700; color: var(--k-ink); }
-  .tags { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px; }
-  .tags li {
-    padding: 6px 14px;
-    border: 1.5px solid var(--k-ink);
-    border-radius: var(--k-radius-pill);
-    background: var(--k-paper);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--k-ink);
+  .ai-dots a:hover .ai-dot-lbl, .ai-dots a:focus-visible .ai-dot-lbl { opacity: 1; }
+  @media (min-width: 1100px) { .ai-dots { display: flex; } }
+  .ai-progress {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    height: 4px;
+    background: var(--k-butter);
+    border-top: 1px solid var(--k-ink);
+    transform: scaleX(0);
+    transform-origin: left center;
   }
+  :global(html[dir="rtl"]) .ai-progress { transform-origin: right center; }
+  @media (min-width: 1100px) { .ai-progress { display: none; } }
 
-  /* Ownership: one band with an inline check list */
-  .ownership-section { padding: 48px 0; border-top: 2px solid var(--k-ink); }
-  .own-row { display: flex; flex-direction: column; gap: 20px; }
-  .own-row h2 { margin: 0; font-size: clamp(26px, 3.4vw, 34px); font-weight: 700; color: var(--k-ink); }
-  .own-row ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 40px;
+  /* ─── Tablet ─── */
+  @media (max-width: 1100px) {
+    .ai-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 0; }
+    .ai-facts > div, .ai-facts > div:first-child, .ai-facts > div:last-child { padding: 22px var(--k-gutter-desktop) 26px; }
+    .ai-facts > div:nth-child(odd) { border-inline-start: 0; }
+    .ai-facts > div:nth-child(n + 3) { border-top: 2px solid var(--k-ink); }
+    .since-grid { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+    .calc { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .calc-out { position: static; }
+    .faq-wrap { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .steps { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .steps li, .steps li:first-child, .steps li:last-child { padding: 0; padding-inline-start: 20px; border-inline-start: 2px dashed var(--k-ink); }
+    .outcomes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .outcomes li, .outcomes li:nth-child(n) { padding: 24px; padding-inline-start: 0; border-bottom: 2px solid var(--k-ink); }
+    .outcomes li:nth-child(even) { padding-inline: 24px 0; }
+    .outcomes li:nth-last-child(-n + 2) { border-bottom: 0; }
   }
-  .own-row li { display: flex; align-items: flex-start; gap: 10px; font-size: 17px; line-height: 1.5; font-weight: 600; color: var(--k-ink); }
-  .check { flex-shrink: 0; margin-top: 2px; }
-
-  /* Responsive */
   @media (max-width: 1055px) {
     .showcase-grid { grid-template-columns: minmax(0, 1fr); }
-    .showcase-body { max-width: 640px; margin: 0 auto; width: 100%; }
+    .showcase-body { width: min(100%, 640px); }
     .design-notes { display: none; }
     .rot-overlay { display: flex; }
+    .ai-hero-grid, .lang-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .ai-hero-shot { width: 100%; max-width: 560px; justify-self: center; }
+    .lang-shot { width: min(100%, 520px); }
+    .sec-head-row { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .cmp-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   }
 
-  @media (max-width: 900px) {
-    .story-grid, .compare-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
-
-    .results-table { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .comparison-row {
-      grid-template-columns: 1fr;
-    }
-  }
-
+  /* ─── Phones ─── */
   @media (max-width: 672px) {
-    .container {
-      padding: 0 var(--k-gutter-mobile);
-    }
-
-    .showcase,
-    .story,
-    .compare,
-    .page-comparisons-section,
-    .results-section,
-    .process-section {
-      padding: var(--k-space-8) 0;
-    }
-
-
-    .results-table { grid-template-columns: minmax(0, 1fr); }
-    .own-row ul { grid-template-columns: minmax(0, 1fr); }
+    .container { padding: 0 var(--k-gutter-mobile); }
+    .ai-sec { padding: 56px 0; }
+    .ai-hero { padding: 36px 0 44px; }
+    .ai-hero h1 { font-size: 38px; }
+    .ai-sub, .sec-text, .lang-lead { font-size: 16px; }
+    .ai-actions > a { flex: 1 1 100%; }
+    /* The facts: a two-by-two block of label and value; the notes are left to wider screens. */
+    .ai-facts > div, .ai-facts > div:first-child, .ai-facts > div:last-child { padding: 16px var(--k-gutter-mobile) 18px; gap: 6px; }
+    .ai-facts dt { font-size: 11px; }
+    .fact-value { font-size: 22px; }
+    .fact-note { display: none; }
+    .cmp-pair { gap: 14px; }
+    .cmp-pair figcaption { font-size: 12px; }
+    .cmp-table { margin-top: 28px; }
+    .cmp-row b { font-size: 16px; }
+    .cmp-row span[role="cell"] { font-size: 15px; }
+    .since { padding: 18px 18px 20px; gap: 8px; }
+    .since-n { font-size: 44px; }
+    .since h3 { font-size: 19px; }
+    .outcomes { margin-top: 24px; grid-template-columns: minmax(0, 1fr); }
+    .outcomes li, .outcomes li:nth-child(n), .outcomes li:nth-child(even) { padding: 16px 0; border-bottom: 2px solid var(--k-ink); }
+    .outcomes li:last-child { border-bottom: 0; }
+    .steps { margin-top: 28px; }
+    .steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 6px; align-items: baseline; }
+    .step-n { font-size: 30px; }
+    .steps b { font-size: 18px; }
+    .steps span:last-child { grid-column: 1 / 3; }
+    .calc { margin-top: 28px; }
+    .calc-top { grid-template-columns: minmax(0, 1fr); }
+    .calc-top .calc-field { padding: 14px 0; }
+    .calc-langs { flex-direction: row; align-items: center; justify-content: space-between; border-top: 1px solid color-mix(in srgb, var(--k-ink) 22%, transparent); }
+    .calc-langs .calc-step { margin-top: 0; }
+    /* Phones: smaller chips without the round mark (the fill shows the choice), so two fit a row. */
+    .calc-group { gap: 6px; padding: 12px 0 14px; }
+    .calc-group legend { padding-bottom: 8px; }
+    .calc-opt { font-size: 13.5px; min-height: 36px; padding: 4px 10px; gap: 6px; }
+    .calc-opt::before { display: none; }
+    .calc-opt:has(input:checked) { background: var(--k-ink); color: var(--k-paper); }
+    .calc-opt:has(input:checked) .calc-opt-price { border-inline-start-color: color-mix(in srgb, var(--k-paper) 45%, transparent); }
+    .calc-opt-price { padding-inline-start: 6px; font-size: 13px; }
+    .calc-range { gap: 12px; }
+    .calc-range output { min-width: 96px; font-size: 15px; }
+    .calc-range output b { font-size: 26px; }
+    .calc-out { padding: 20px 18px; }
+    .plan-note { margin-top: 18px; font-size: 14px; }
+    .faq summary { font-size: 17px; }
   }
 </style>
