@@ -609,6 +609,12 @@ const KEEP_ICONS = [
     .hero-ctas { flex-direction: column; align-items: stretch; }
     .sec-h2 { font-size: 30px; }
     .services, .work, .flow { padding: 56px 0; }
+    /* Phones: the three figures share the row evenly and may wrap inside it. */
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; width: 100%; }
+    .stats div { padding-inline-end: 10px; }
+    .stats div + div { padding-inline-start: 10px; }
+    .stats dt { font-size: 18px; white-space: normal; }
+    .stats dd { font-size: 13px; }
     .svc-cards { grid-template-columns: minmax(0, 1fr); gap: 18px; }
     .svc-card { padding: 20px; }
     .stats dt { font-size: 24px; }

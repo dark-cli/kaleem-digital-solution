@@ -2,7 +2,9 @@
 /**
  * AmbientSound — quiet background music with a mute button in the bottom
  * corner. Browsers do not let a page start sound by itself, so the music
- * starts on the visitor's first click or key press, very low, and loops. The
+ * starts on the visitor's first click or key press, very low, and loops. It
+ * eases in, and after 10 seconds without scrolling or touching it eases out
+ * and pauses until the next movement. The
  * button mutes it; the choice is remembered. The player lives on the window,
  * outside the page's elements, so it keeps playing from page to page.
  * If the audio file is missing, the button never shows.
@@ -31,58 +33,81 @@ const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموس
   // the button and ties it to that object. After a full reload (a new tab,
   // the other language) it picks up where it was, on the next click if the
   // browser asks for one.
+  //
+  // The music follows the visitor: it eases in when they scroll, touch or
+  // type, and after 10 seconds with the page still and untouched it eases
+  // out and pauses, to ease back in at the next movement.
   (function () {
     var KEY = "kaleem-sound-2", POS = "kaleem-sound-at";
+    var IDLE_MS = 10000, FADE_IN = 2600, FADE_OUT = 3200, FADE_MUTE = 500;
     var A = window.__kaleemAmb;
     function els() { var root = document.querySelector("[data-amb]"); return root ? { root: root, btn: root.querySelector("button") } : null; }
     function paint() {
       var e = els(); if (!e || !A) return;
-      var playing = !!A.audio && !A.audio.paused;
+      // "On" is what the visitor chose, also while the music rests between movements.
+      var on = !!A.audio && A.want;
       e.root.hidden = !A.ok;
-      e.root.classList.toggle("is-playing", playing);
-      e.btn.setAttribute("aria-pressed", playing ? "true" : "false");
-      var label = e.root.getAttribute(playing ? "data-mute" : "data-play");
+      e.root.classList.toggle("is-playing", on);
+      e.btn.setAttribute("aria-pressed", on ? "true" : "false");
+      var label = e.root.getAttribute(on ? "data-mute" : "data-play");
       e.btn.setAttribute("aria-label", label); e.btn.title = label;
     }
-    function start() { var p = A.audio.play(); if (p && p.catch) p.catch(function () {}); }
+    // Ease the volume to `to` over `ms`, then call `done`.
+    function fade(to, ms, done) {
+      var a = A.audio; cancelAnimationFrame(A.raf);
+      var from = a.volume, t0 = performance.now();
+      (function step(now) {
+        var k = Math.min(1, (now - t0) / ms);
+        var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // ease in and out
+        a.volume = Math.max(0, Math.min(1, from + (to - from) * e));
+        if (k < 1) A.raf = requestAnimationFrame(step); else if (done) done();
+      })(t0);
+    }
+    function easeIn() {
+      var a = A.audio;
+      if (a.paused) { a.volume = 0; var p = a.play(); if (p && p.catch) p.catch(function () {}); }
+      fade(A.level, FADE_IN);
+    }
+    function easeOut(ms) { var a = A.audio; if (a.paused) return; fade(0, ms, function () { a.pause(); }); }
+    // Any movement: keep (or bring back) the music, and restart the 10 second count.
+    function active() {
+      if (!A || !A.audio || !A.want) return;
+      clearTimeout(A.idle);
+      A.idle = setTimeout(function () { A.resting = true; easeOut(FADE_OUT); }, IDLE_MS);
+      if (A.resting || A.audio.paused) { A.resting = false; easeIn(); }
+    }
     function bind() {
       var e = els(); if (!e) return;
       if (!A) {
-        A = window.__kaleemAmb = { ok: false, want: true, audio: null };
+        A = window.__kaleemAmb = { ok: false, want: true, audio: null, level: 0.015, raf: 0, idle: 0, resting: false };
         try { A.want = localStorage.getItem(KEY) !== "off"; } catch (err) {}
         var src = e.root.getAttribute("data-src");
+        A.level = Number(e.root.getAttribute("data-volume")) || 0.015;
         // Only show the button, and only make the player, once the file is known to be there.
         fetch(src, { method: "HEAD" }).then(function (r) {
           if (!r.ok) return;
           A.ok = true;
           var a = A.audio = new Audio(src);
-          a.loop = true; a.preload = "none";
-          a.volume = Number(e.root.getAttribute("data-volume")) || 0.015;
+          a.loop = true; a.preload = "none"; a.volume = 0;
           try { var at = Number(sessionStorage.getItem(POS)); if (at > 0) a.currentTime = at; } catch (err) {}
-          a.addEventListener("play", paint);
-          a.addEventListener("pause", paint);
           window.addEventListener("pagehide", function () { try { sessionStorage.setItem(POS, String(a.currentTime)); } catch (err) {} });
           paint();
-          if (!A.want) return;
-          start(); // allowed straight away where the browser already trusts the site
-          // Otherwise the first click or key press anywhere starts it.
-          var first = function (ev) {
-            document.removeEventListener("pointerdown", first, true);
-            document.removeEventListener("keydown", first, true);
-            var b = els();
-            if (b && ev.target && b.btn.contains(ev.target)) return; // the button handles its own click
-            if (A.want && a.paused) start();
-          };
-          document.addEventListener("pointerdown", first, true);
-          document.addEventListener("keydown", first, true);
+          // Browsers only let sound start after a click, touch or key press;
+          // until then scrolling alone cannot start it.
+          ["scroll", "wheel", "pointerdown", "pointermove", "touchstart", "touchmove", "keydown"].forEach(function (ev) {
+            window.addEventListener(ev, active, { passive: true, capture: true });
+          });
+          active(); // starts straight away where the browser already trusts the site
         }).catch(function () {});
       }
       if (!e.btn.hasAttribute("data-amb-bound")) {
         e.btn.setAttribute("data-amb-bound", "");
         e.btn.addEventListener("click", function () {
           if (!A.audio) return;
-          if (A.audio.paused) { A.want = true; start(); } else { A.want = false; A.audio.pause(); }
+          A.want = !A.want;
           try { localStorage.setItem(KEY, A.want ? "on" : "off"); } catch (err) {}
+          if (A.want) { A.resting = true; active(); } else { clearTimeout(A.idle); easeOut(FADE_MUTE); }
+          paint();
         });
       }
       paint();
