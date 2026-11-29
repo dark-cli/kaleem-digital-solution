@@ -137,12 +137,15 @@
   -webkit-mask-image: linear-gradient(#000, #000);
   mask-image: linear-gradient(#000, #000);
 }
+/* The canvas is pinned to the window, not to its element: the element's
+   mask (above) cuts its shape out of it. Scrolling then moves only the
+   cut-out, so the stars hold still without a redraw. */
 [data-sky] > canvas.sky-canvas {
-  position: absolute;
-  inset: 0;
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
-  border-radius: inherit;
   pointer-events: none;
   z-index: 0;
   display: block;

@@ -15,7 +15,7 @@
 import { currentLocale } from "../lib/i18n";
 const isAr = currentLocale(Astro) === "ar";
 const SRC = "/assets/audio/between-twilight.mp3";
-const VOLUME = 0.015;
+const VOLUME = 0.00355; // -49 dB, chosen by ear
 const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموسيقى" } : { mute: "Mute the music", play: "Play the music" };
 ---
 
@@ -24,6 +24,12 @@ const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموس
     <svg class="amb-on" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
     <svg class="amb-off" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M17 9.5l5 5M22 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
   </button>
+  {import.meta.env.DEV && (
+    <label class="amb-test" data-amb-test style="position:absolute;inset-inline-end:54px;bottom:4px;display:flex;align-items:center;gap:8px;padding:6px 12px;border:2px solid #1d2320;border-radius:999px;background:#fff;color:#1d2320;font:600 13px/1 monospace;white-space:nowrap;box-sizing:border-box;max-width:calc(100vw - 82px);">
+      <input type="range" min="-80" max="0" step="1" value="-49" style="width:260px;min-width:0;flex:1 1 auto;" />
+      <output>{VOLUME}</output>
+    </label>
+  )}
 </div>
 
 <script is:inline>
@@ -84,6 +90,22 @@ const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموس
         try { A.want = localStorage.getItem(KEY) !== "off"; } catch (err) {}
         var src = e.root.getAttribute("data-src");
         A.level = Number(e.root.getAttribute("data-volume")) || 0.015;
+        // Dev only: a slider to try volumes by ear (not in the built site).
+        var test = e.root.querySelector("[data-amb-test]");
+        if (test) {
+          var rng = test.querySelector("input"), outp = test.querySelector("output");
+          if (window.__kaleemAmbTest != null) A.level = window.__kaleemAmbTest;
+          // The slider is in decibels (how loudness is heard): each step
+          // left is the same drop to the ear. volume = 10^(dB/20).
+          var say = function () { outp.textContent = Math.round(20 * Math.log10(A.level)) + " dB = " + A.level.toPrecision(2); };
+          rng.value = Math.round(20 * Math.log10(A.level)); say();
+          rng.addEventListener("input", function () {
+            A.level = window.__kaleemAmbTest = Math.pow(10, Number(rng.value) / 20);
+            say();
+            if (A.raf) { cancelAnimationFrame(A.raf); A.raf = 0; }
+            if (A.audio && !A.audio.paused) A.audio.volume = A.level;
+          });
+        }
         // Only show the button, and only make the player, once the file is known to be there.
         fetch(src, { method: "HEAD" }).then(function (r) {
           if (!r.ok) return;
