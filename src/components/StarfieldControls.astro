@@ -39,8 +39,8 @@
       </div>
 
       <label>
-        <span>Speed <output id="star-speed-out">0.55</output></span>
-        <input type="range" id="star-speed" min="0.05" max="50" step="0.05" value="0.55" />
+        <span>Speed <output id="star-speed-out">0.38</output></span>
+        <input type="range" id="star-speed" min="-2" max="1.7" step="0.01" value="-0.42" />
       </label>
 
       <label>
@@ -71,6 +71,26 @@
       <label>
         <span>Fade to <output id="star-twfade-out">0.51</output></span>
         <input type="range" id="star-twfade" min="0" max="1" step="0.01" value="0.51" />
+      </label>
+
+      <label>
+        <span>Comets <output id="star-comet-out">0.9</output></span>
+        <input type="range" id="star-comet" min="0" max="1" step="0.05" value="0.9" />
+      </label>
+
+      <label>
+        <span>Comet every (s) <output id="star-cevery-out">9</output></span>
+        <input type="range" id="star-cevery" min="1" max="40" step="0.5" value="9" />
+      </label>
+
+      <label>
+        <span>Comet speed <output id="star-cspeed-out">900</output></span>
+        <input type="range" id="star-cspeed" min="100" max="3000" step="50" value="900" />
+      </label>
+
+      <label>
+        <span>Comet tail <output id="star-ctail-out">220</output></span>
+        <input type="range" id="star-ctail" min="20" max="800" step="10" value="220" />
       </label>
 
       <label>
@@ -123,6 +143,11 @@
       'uniform float uTwDur;',
       'uniform float uTwFade;',
       'uniform vec3 uSkyColor;',
+      'uniform vec2 uViewport;',       // window size, device px
+      'uniform float uComet;',         // comet brightness, 0 = none
+      'uniform float uCometEvery;',    // seconds between comets, per slot
+      'uniform float uCometSpeed;',    // device px per second
+      'uniform float uCometTail;',     // tail length, device px
 
       // Cheap hash → [0,1)
       'float h11(float p){ return fract(sin(p*127.1)*43758.5453); }',
@@ -190,6 +215,35 @@
       '      }',
       '    }',
       '  }',
+      // Comets: three slots, each firing one comet per period from a random
+      // place in the upper right, falling to the lower left. They live in
+      // window space (no drift), so every canvas sees the same comet.
+      '  if (uComet > 0.0) {',
+      '    vec2 vp = gl_FragCoord.xy + uWorldOffset;',
+      '    for (int i = 0; i < 3; i++) {',
+      '      float fi = float(i);',
+      '      float period = uCometEvery * mix(0.7, 1.3, h11(fi + 11.0));',
+      '      float tt = uTime + h11(fi + 3.0) * period;',
+      '      float k = floor(tt / period);',
+      '      float lt = tt - k * period;',
+      '      float dur = (0.9 * max(uViewport.x, uViewport.y) + uCometTail) / uCometSpeed;',
+      '      if (lt < dur) {',
+      '        vec2 seed = vec2(k, fi * 17.0 + 1.0);',
+      '        vec2 start = vec2(mix(0.25, 1.15, h21(seed)), mix(0.45, 1.1, h21(seed + 4.1))) * uViewport;',
+      '        float ang = radians(mix(198.0, 232.0, h21(seed + 9.3)));',
+      '        vec2 dir = vec2(cos(ang), sin(ang));',
+      '        vec2 rel = vp - (start + dir * uCometSpeed * lt);',
+      '        float along = dot(rel, -dir);',                       // distance behind the head
+      '        float across = abs(dot(rel, vec2(-dir.y, dir.x)));',
+      '        float tl = clamp(along / uCometTail, 0.0, 1.0);',
+      '        float w = mix(uDot * 0.32, 0.4, tl);',                // the tail narrows
+      '        float body = (1.0 - smoothstep(w - 0.7, w + 0.7, across)) * step(0.0, along) * (1.0 - tl) * (1.0 - tl);',
+      '        float head = 1.0 - smoothstep(0.0, uDot * 0.9, length(rel));',
+      '        float env = smoothstep(0.0, 0.12, lt / dur) * (1.0 - smoothstep(0.65, 1.0, lt / dur));',
+      '        col = mix(col, vec3(1.0, 0.97, 0.88), clamp(max(body, head), 0.0, 1.0) * env * uComet);',
+      '      }',
+      '    }',
+      '  }',
       '  gl_FragColor = vec4(col, 1.0);',
       '}'
     ].join('\n');
@@ -238,6 +292,11 @@
           uTwDur:       gl.getUniformLocation(p, 'uTwDur'),
           uTwFade:      gl.getUniformLocation(p, 'uTwFade'),
           uSkyColor:    gl.getUniformLocation(p, 'uSkyColor'),
+          uViewport:    gl.getUniformLocation(p, 'uViewport'),
+          uComet:       gl.getUniformLocation(p, 'uComet'),
+          uCometEvery:  gl.getUniformLocation(p, 'uCometEvery'),
+          uCometSpeed:  gl.getUniformLocation(p, 'uCometSpeed'),
+          uCometTail:   gl.getUniformLocation(p, 'uCometTail'),
         }
       };
     }
@@ -285,8 +344,9 @@
 
     // ── Params (read from CSS vars + slider inputs) ──
     const P = {
-      speed: 0.55, dot: 5.4, tile: 95,
+      speed: 0.38, dot: 5.4, tile: 95,
       colorMix: 0.83, twinkle: 0.5, twdur: 0.9, twfade: 0.51,
+      comet: 0.9, cometEvery: 9, cometSpeed: 900, cometTail: 220,
       dirX: -1, dirY: 1
     };
     // Base drift speed: 60 world-px per second at speed=1. Multiplier
@@ -302,6 +362,7 @@
     const color = $('star-color'), twinkle = $('star-twinkle');
     const twdur = $('star-twdur'), twfade = $('star-twfade');
     const dir = $('star-direction'), reset = $('star-controls-reset');
+    const comet = $('star-comet'), cevery = $('star-cevery'), cspeed = $('star-cspeed'), ctail = $('star-ctail');
     const toggle = $('star-controls-toggle');
     const outs = {
       speed: $('star-speed-out'), dot: $('star-dot-out'), tile: $('star-tile-out'),
@@ -310,19 +371,26 @@
     };
 
     function readParams() {
-      P.speed = parseFloat(speed.value);
+      // The slider holds log10 of the speed, so the small values get room.
+      P.speed = Math.pow(10, parseFloat(speed.value));
       P.dot = parseFloat(dot.value);
       P.tile = parseFloat(tile.value);
       P.colorMix = parseFloat(color.value);
       P.twinkle = parseFloat(twinkle.value);
       P.twdur = parseFloat(twdur.value);
       P.twfade = parseFloat(twfade.value);
+      P.comet = parseFloat(comet.value); P.cometEvery = parseFloat(cevery.value);
+      P.cometSpeed = parseFloat(cspeed.value); P.cometTail = parseFloat(ctail.value);
+      $('star-comet-out').textContent = P.comet.toFixed(2);
+      $('star-cevery-out').textContent = P.cometEvery.toFixed(1);
+      $('star-cspeed-out').textContent = P.cometSpeed.toFixed(0);
+      $('star-ctail-out').textContent = P.cometTail.toFixed(0);
       // "Forward ↘" = stars drift down and to the right; "Reverse ↖" = up-left.
       // In the shader, uDir.x = +1 makes stars appear to move right, and
       // uDir.y = -1 makes them move down (fragCoord.y is bottom-up).
       if (dir.value === 'reverse') { P.dirX = -1; P.dirY =  1; }
       else                         { P.dirX =  1; P.dirY = -1; }
-      outs.speed.textContent = P.speed.toFixed(2);
+      outs.speed.textContent = P.speed < 1 ? P.speed.toFixed(3) : P.speed.toFixed(2);
       outs.dot.textContent = P.dot.toFixed(2);
       outs.tile.textContent = P.tile.toFixed(0);
       outs.color.textContent = P.colorMix.toFixed(2);
@@ -332,14 +400,15 @@
     }
 
     ['input', 'change'].forEach(function (ev) {
-      [speed, dot, tile, color, twinkle, twdur, twfade, dir].forEach(function (el) {
+      [speed, dot, tile, color, twinkle, twdur, twfade, dir, comet, cevery, cspeed, ctail].forEach(function (el) {
         el.addEventListener(ev, readParams);
       });
     });
     reset.addEventListener('click', function () {
-      speed.value = 0.55; dot.value = 5.4; tile.value = 95;
+      speed.value = -0.42; dot.value = 5.4; tile.value = 95;
       color.value = 0.83; twinkle.value = 0.5; twdur.value = 0.9;
       twfade.value = 0.51; dir.value = 'reverse';
+      comet.value = 0.9; cevery.value = 9; cspeed.value = 900; ctail.value = 220;
       readParams();
     });
     toggle.addEventListener('click', function () {
@@ -413,6 +482,11 @@
       gl.uniform1f(u.uTwDur, P.twdur);
       gl.uniform1f(u.uTwFade, P.twfade);
       gl.uniform3f(u.uSkyColor, SKY_COLOR[0], SKY_COLOR[1], SKY_COLOR[2]);
+      gl.uniform2f(u.uViewport, window.innerWidth * kx, window.innerHeight * ky);
+      gl.uniform1f(u.uComet, P.comet);
+      gl.uniform1f(u.uCometEvery, P.cometEvery);
+      gl.uniform1f(u.uCometSpeed, P.cometSpeed * kx);
+      gl.uniform1f(u.uCometTail, P.cometTail * kx);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
