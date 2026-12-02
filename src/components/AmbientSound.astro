@@ -75,11 +75,15 @@ const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموس
       fade(A.level, FADE_IN);
     }
     function easeOut(ms) { var a = A.audio; if (a.paused) return; fade(0, ms, function () { a.pause(); }); }
+    // A film on the page (The Bear's film) has its own sound: the music rests while one plays.
+    function filmPlaying() {
+      return Array.prototype.some.call(document.querySelectorAll("video"), function (v) { return !v.paused && !v.ended && !v.muted; });
+    }
     // Start the music, or bring it back, if it should be playing and is not.
     // Called on any movement too, because a browser may refuse to start
     // sound until the visitor has clicked, touched or typed.
     function active() {
-      if (!A || !A.audio || !A.want || document.hidden) return;
+      if (!A || !A.audio || !A.want || document.hidden || filmPlaying()) return;
       if (A.resting || A.audio.paused) { A.resting = false; easeIn(); }
     }
     function bind() {
@@ -130,6 +134,12 @@ const L = isAr ? { mute: "كتم الموسيقى", play: "تشغيل الموس
           document.addEventListener("visibilitychange", function () { if (document.hidden) stopNow(); else active(); });
           window.addEventListener("pagehide", stopNow);
           document.addEventListener("freeze", stopNow);
+          // A film starting eases the music out; it eases back in when the film pauses or ends.
+          // (Media events do not bubble, so they are caught on the way down.)
+          document.addEventListener("play", function (ev) { if (ev.target instanceof HTMLVideoElement && !ev.target.muted) easeOut(FADE_MUTE); }, true);
+          ["pause", "ended"].forEach(function (name) {
+            document.addEventListener(name, function (ev) { if (ev.target instanceof HTMLVideoElement) active(); }, true);
+          });
           active(); // starts straight away where the browser already trusts the site
         }).catch(function () {});
       }
