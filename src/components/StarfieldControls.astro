@@ -589,8 +589,12 @@
       // measured here, so the stars still land on the right pixels.
       const cr = s.canvas.getBoundingClientRect();
       if (cr.width <= 0 || cr.height <= 0) return;
-      const pxW = Math.max(1, Math.min(4096, Math.floor(cr.width * dpr)));
-      const pxH = Math.max(1, Math.min(4096, Math.floor(cr.height * dpr)));
+      // The buffer is sized from the canvas's own layout box, not from its
+      // outline on screen: under a parent that is turning or scaling (the
+      // hero's windows) that outline changes every frame, and resizing a
+      // WebGL buffer every frame stalls the page.
+      const pxW = Math.max(1, Math.min(4096, Math.floor((s.canvas.offsetWidth || cr.width) * dpr)));
+      const pxH = Math.max(1, Math.min(4096, Math.floor((s.canvas.offsetHeight || cr.height) * dpr)));
       if (s.canvas.width !== pxW || s.canvas.height !== pxH) {
         s.canvas.width = pxW;
         s.canvas.height = pxH;

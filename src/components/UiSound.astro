@@ -1,0 +1,131 @@
+---
+/**
+ * UiSound — the site's small sounds: a soft press when something is pressed
+ * and a card sliding when a window of the home page's stack is moved by hand.
+ * (Changing page makes no sound.)
+ *
+ * Nothing is downloaded: each sound is made in the browser (Web Audio) from
+ * a little shaped noise and a tone. They follow the music's mute button
+ * (AmbientSound: one switch for all sound) and are silent while the page is
+ * in the background.
+ *
+ * Other scripts ask for a sound with  window.__kaleemSfx.play("card").
+ */
+const LEVEL = 0.5; // overall loudness of the small sounds, 0..1
+---
+
+{import.meta.env.DEV && (
+  <label data-sfx-test style="position:fixed;inset-inline-end:74px;bottom:66px;z-index:60;display:flex;align-items:center;gap:8px;padding:6px 12px;border:2px solid #1d2320;border-radius:999px;background:#fff;color:#1d2320;font:600 13px/1 monospace;white-space:nowrap;box-sizing:border-box;max-width:calc(100vw - 90px);">
+    <span>fx</span>
+    <input type="range" min="0" max="1" step="0.02" value={LEVEL} style="width:200px;min-width:0;flex:1 1 auto;" />
+    <output>{LEVEL}</output>
+  </label>
+)}
+<span data-sfx data-level={LEVEL} hidden></span>
+
+<script is:inline>
+  (function () {
+    // One player for the whole visit: it lives on the window, so it survives
+    // the page swaps (the audio context a visitor's touch unlocked stays unlocked).
+    var X = window.__kaleemSfx;
+    if (!X) {
+      X = window.__kaleemSfx = { ctx: null, out: null, noise: null, level: 0.5, last: {} };
+
+      function muted() {
+        var A = window.__kaleemAmb;
+        if (A) return !A.want;
+        try { return localStorage.getItem("kaleem-sound-2") === "off"; } catch (e) { return false; }
+      }
+      // Browsers only start audio after a click, touch or key press: the
+      // context is made on the first one (every sound here follows one anyway).
+      function ctx() {
+        if (!X.ctx) {
+          var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+          var c = X.ctx = new AC();
+          X.out = c.createGain(); X.out.gain.value = X.level; X.out.connect(c.destination);
+          // One second of white noise, the raw material of every sound.
+          var buf = X.noise = c.createBuffer(1, c.sampleRate, c.sampleRate), d = buf.getChannelData(0);
+          for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        if (X.ctx.state === "suspended") X.ctx.resume();
+        return X.ctx;
+      }
+      // A piece of the noise through a filter, with a loudness shape.
+      // o: { t, dur, type, f0, f1, q, peak, attack }
+      function hiss(c, o) {
+        var src = c.createBufferSource(); src.buffer = X.noise; src.loop = true;
+        var f = c.createBiquadFilter(); f.type = o.type || "bandpass"; f.Q.value = o.q || 1;
+        f.frequency.setValueAtTime(o.f0, o.t);
+        if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, o.t + o.dur);
+        var g = c.createGain();
+        g.gain.setValueAtTime(0.0001, o.t);
+        g.gain.exponentialRampToValueAtTime(o.peak, o.t + (o.attack || 0.004));
+        g.gain.exponentialRampToValueAtTime(0.0001, o.t + o.dur);
+        src.connect(f); f.connect(g); g.connect(X.out);
+        src.start(o.t, Math.random() * 0.8); src.stop(o.t + o.dur + 0.02);
+      }
+      // A short tone that falls in pitch: the "body" of a tick or a landing.
+      function tone(c, o) {
+        var osc = c.createOscillator(); osc.type = o.wave || "sine";
+        osc.frequency.setValueAtTime(o.f0, o.t);
+        osc.frequency.exponentialRampToValueAtTime(o.f1, o.t + o.dur);
+        var g = c.createGain();
+        g.gain.setValueAtTime(0.0001, o.t);
+        g.gain.exponentialRampToValueAtTime(o.peak, o.t + (o.attack || 0.003));
+        g.gain.exponentialRampToValueAtTime(0.0001, o.t + o.dur);
+        osc.connect(g); g.connect(X.out);
+        osc.start(o.t); osc.stop(o.t + o.dur + 0.02);
+      }
+      // Soft sounds: low, rounded, no sharp start (nothing above ~1 kHz).
+      var SOUNDS = {
+        // Pressing something: a soft press, like a thumb on a cushion.
+        click: function (c, t) {
+          tone(c, { t: t, dur: 0.13, f0: 250 + Math.random() * 30, f1: 120, peak: 0.2, attack: 0.012 });
+          hiss(c, { t: t, dur: 0.1, type: "lowpass", f0: 700, f1: 260, q: 0.6, peak: 0.1, attack: 0.015 });
+        },
+        // A window of the stack dealt to the back: a soft swell of air as
+        // it goes, and a muffled landing.
+        card: function (c, t) {
+          hiss(c, { t: t, dur: 0.34, type: "lowpass", f0: 320, f1: 950, q: 0.7, peak: 0.16, attack: 0.12 });
+          hiss(c, { t: t + 0.22, dur: 0.26, type: "lowpass", f0: 800, f1: 240, q: 0.7, peak: 0.09, attack: 0.06 });
+          tone(c, { t: t + 0.36, dur: 0.2, f0: 150, f1: 70, peak: 0.2, attack: 0.02 });
+        },
+      };
+      X.play = function (name) {
+        if (!SOUNDS[name] || muted() || document.hidden) return;
+        var now = performance.now();
+        if (now - (X.last[name] || 0) < 70) return;      // one press must not tick twice
+        X.last[name] = now;
+        var c = ctx(); if (!c) return;
+        SOUNDS[name](c, c.currentTime + 0.005);
+      };
+      X.setLevel = function (v) { X.level = v; if (X.out) X.out.gain.value = v; };
+
+      // A press sounds only when it is a real click (pressed and let go on
+      // the same thing, or Enter/Space on it): never on touching, holding,
+      // hovering, or a finger that lands on a link while scrolling.
+      var PRESS = "a[href], button, summary, [role='button'], label[for], input[type='checkbox'], input[type='radio'], select";
+      document.addEventListener("click", function (e) {
+        var el = e.target && e.target.closest ? e.target.closest(PRESS) : null;
+        if (!el || el.closest("[data-hero-stack]")) return;        // the stack has its own sound
+        X.play("click");
+      }, { capture: true });
+    }
+
+    function bind() {
+      var el = document.querySelector("[data-sfx]");
+      if (el && !window.__kaleemSfxTuned) X.setLevel(Number(el.getAttribute("data-level")) || 0.5);
+      // Dev only: a slider to set the loudness by ear (not in the built site).
+      var test = document.querySelector("[data-sfx-test]");
+      if (test && !test._bound) {
+        test._bound = true;
+        var rng = test.querySelector("input"), outp = test.querySelector("output");
+        rng.value = X.level; outp.textContent = X.level;
+        rng.addEventListener("input", function () { window.__kaleemSfxTuned = true; X.setLevel(Number(rng.value)); outp.textContent = rng.value; });
+        rng.addEventListener("change", function () { X.play("card"); });
+      }
+    }
+    document.addEventListener("astro:page-load", bind);
+    bind();
+  })();
+</script>
