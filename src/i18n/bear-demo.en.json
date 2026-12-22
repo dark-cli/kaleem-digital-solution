@@ -1,0 +1,277 @@
+{
+  "brand": "The Bear",
+  "meta": {
+    "title": "The Bear: more patients for your clinic, and a calmer day",
+    "description": "Patients find your clinic in The Bear's app, book and come. Your queue, visits, lab and money run in one place. Try it with your own test clinic."
+  },
+  "nav": {
+    "skip": "Skip to content",
+    "home": "The Bear, top of the page",
+    "switch": "العربية",
+    "switchLabel": "اقرأ هذه الصفحة بالعربية",
+    "whatsapp": "WhatsApp"
+  },
+  "cta": "Build my test clinic",
+  "hero": {
+    "h1": "More patients come to your clinic, and your day inside it gets calmer",
+    "sub": "Patients find you in The Bear's app and book a turn with you. Inside, your queue, visits, lab and money run in one place.",
+    "imgAlt": "The Bear, a polar bear in a doctor's white coat with a stethoscope"
+  },
+  "start": {
+    "title": "Try it on your own clinic",
+    "step": "Step {{n}} of {{m}}",
+    "nameLabel": "The doctor's or the clinic's name",
+    "nameHint": "Dr. Ali Hassan, or Al Noor Clinic",
+    "phoneLabel": "Phone number",
+    "phoneExample": "0781 100 0302",
+    "notice": "Your answers are saved as you type, and our team may call this number to help you",
+    "noPay": "No payment to start",
+    "phoneWhole": "The number is complete",
+    "clear": "Clear"
+  },
+  "booking": {
+    "h": "Patients find you, book a turn, and come",
+    "body": "Your clinic appears in The Bear's app, and patients book a turn from their phone.",
+    "_bodyLong": "Your clinic appears in The Bear's app for patients. They see your days and hours, book from their phone without calling, and get a reminder the day before. Every booking lands in your queue.",
+    "points": [
+      {
+        "t": "New patients reach you",
+        "d": "Anyone searching the app for your specialty in your city finds your clinic, even if they have never heard of it"
+      },
+      {
+        "t": "The booking enters your queue by itself",
+        "d": "The appointment shows in your queue with no phone call and nothing for reception to type"
+      },
+      {
+        "t": "Fewer forgotten appointments",
+        "d": "The patient gets a reminder the day before"
+      }
+    ],
+    "try": {
+      "line": "Try a booking in your test clinic: see your clinic as patients find it in the app, and the booking arriving in the queue",
+      "link": "Try a booking in my test clinic"
+    },
+    "labels": {
+      "queue": "Your clinic's queue",
+      "fresh": "New booking"
+    }
+  },
+  "sizes": {
+    "h": "The Bear grows with your clinic",
+    "sub": "Start with what you need today and add as you expand. It fits you from a one-doctor clinic to a full health centre or a hospital",
+    "tabs": [
+      {
+        "key": "small",
+        "t": "One doctor",
+        "d": "Start with reception and your own room, and nothing you don't need"
+      },
+      {
+        "key": "mid",
+        "t": "Several doctors",
+        "d": "Add doctors and nurses, and everyone works on one queue"
+      },
+      {
+        "key": "big",
+        "t": "Health centre or hospital",
+        "d": "The lab, the pharmacy and every other department join the same system you started with"
+      }
+    ],
+    "try": {
+      "line": "Draw your doctors and departments in your test clinic, as they are today",
+      "link": "Build my clinic's map"
+    }
+  },
+  "calm": {
+    "h": "A calmer clinic, from the first patient to the last",
+    "body": "Reception sees who is waiting, the doctor opens the file in one tap, the lab sends the result back to him, and the day ends with the money counted. One system does it, so nobody runs between rooms.",
+    "stations": [
+      {
+        "name": "Reception",
+        "tag": "Checked in"
+      },
+      {
+        "name": "Doctor",
+        "tag": "Test ordered"
+      },
+      {
+        "name": "Lab",
+        "tag": "Result sent to the doctor"
+      },
+      {
+        "name": "Accounts",
+        "tag": "Bill paid"
+      }
+    ],
+    "try": {
+      "line": "Follow one patient in your test clinic from reception to the doctor and the lab, and watch the result come back and the bill close",
+      "link": "Follow a patient in my test clinic"
+    }
+  },
+  "last": {
+    "h": "Start with your name and phone",
+    "body": "A minute of questions, and your own test clinic opens"
+  },
+  "footer": {
+    "privacy": "We keep what you write here to call you and set up your clinic, and we never share it. Write to us if you want it deleted.",
+    "credit": "Designed by Kaleem Digital Solutions",
+    "kaleemAlt": "Kaleem",
+    "map": "Map data: geoBoundaries, from the Central Statistics Office and OCHA Iraq"
+  },
+  "form": {
+    "title": "Your test clinic",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Open my test clinic",
+    "q": {
+      "role": {
+        "t": "Who are you in the clinic?",
+        "why": "So your test clinic opens on the screens you use every day",
+        "options": {
+          "clinic-owner": "A doctor who owns the clinic",
+          "doctor": "A doctor",
+          "manager": "The clinic's manager",
+          "receptionist": "A receptionist",
+          "other": "Someone else"
+        },
+        "other": "Your role, if you like"
+      },
+      "specialty": {
+        "t": "What is the clinic's specialty?",
+        "why": "So your test clinic has the visits and patients of your kind of clinic",
+        "search": "Search for your specialty",
+        "typed": "This one isn't in the list, so we'll use it as you wrote it"
+      },
+      "city": {
+        "t": "Which district is the clinic in?",
+        "why": "So patients near you find you in the app",
+        "hint": "Choose the governorate on the map",
+        "pickDistrict": "{{governorate}}: choose the district",
+        "place": "{{district}} district, {{governorate}}",
+        "all": "All of Iraq"
+      },
+      "doctors": {
+        "t": "How many doctors work in the clinic?",
+        "why": "Each doctor gets a queue in your test clinic, as busy as yours",
+        "options": {
+          "1": "Just me",
+          "2": "2 doctors",
+          "3-5": "3 to 5",
+          "6-10": "6 to 10",
+          "more": "More than 10"
+        }
+      },
+      "departments": {
+        "t": "Which departments does the clinic have?",
+        "why": "Each one you pick opens in your test clinic with its own screens",
+        "none": "Only doctors? Leave them all empty and go on.",
+        "options": {
+          "reception": "Reception",
+          "lab": "Lab",
+          "xray": "X-ray and scans",
+          "pharmacy": "Pharmacy",
+          "nursing": "Nurses",
+          "accounts": "Accounts"
+        },
+        "soon": "Coming to the test clinic soon"
+      },
+      "staff": {
+        "t": "How many people work in each?",
+        "why": "Each person gets an account in your test clinic, so your team can try it together. A rough number is fine.",
+        "roles": {
+          "reception": "Reception",
+          "lab": "Lab",
+          "xray": "X-ray and scans",
+          "pharmacy": "Pharmacy",
+          "nurses": "Nurses",
+          "accountants": "Accounts"
+        },
+        "less": "One less: {{role}}",
+        "more": "One more: {{role}}"
+      }
+    },
+    "errors": {
+      "required": "Pick one to go on",
+      "name": "Write the doctor's or the clinic's name, at least two letters",
+      "phone": "That phone number doesn't look right",
+      "phoneRequired": "Write your phone number so our team can reach you",
+      "staff": "Write a number from 0 to 99",
+      "specialty": "Search for your specialty, or write it, to go on",
+      "city": "Choose where the clinic is on the map to go on"
+    }
+  },
+  "cities": {
+    "baghdad": "Baghdad",
+    "basra": "Basra",
+    "nineveh": "Nineveh",
+    "erbil": "Erbil",
+    "sulaymaniyah": "Sulaymaniyah",
+    "duhok": "Duhok",
+    "kirkuk": "Kirkuk",
+    "diyala": "Diyala",
+    "anbar": "Anbar",
+    "babil": "Babil",
+    "karbala": "Karbala",
+    "najaf": "Najaf",
+    "wasit": "Wasit",
+    "qadisiyyah": "Diwaniyah",
+    "maysan": "Maysan",
+    "dhi-qar": "Dhi Qar",
+    "muthanna": "Muthanna",
+    "saladin": "Saladin",
+    "halabja": "Halabja",
+    "abroad": "Outside Iraq"
+  },
+  "building": {
+    "t": "We are building your clinic",
+    "summary": "{{clinic}}, with {{doctors}} and {{parts}}",
+    "steps": [
+      "Your answers and number are saved",
+      "Making your clinic and your team's accounts",
+      "Opening it for you"
+    ],
+    "later": "Today's sample patients keep filling in while you look around",
+    "doctors": {
+      "zero": "{{count}} doctors",
+      "one": "1 doctor",
+      "two": "2 doctors",
+      "few": "{{count}} doctors",
+      "many": "{{count}} doctors",
+      "other": "{{count}} doctors"
+    },
+    "parts": {
+      "reception": "reception",
+      "lab": "a lab",
+      "xray": "X-ray",
+      "pharmacy": "a pharmacy",
+      "nursing": "nurses",
+      "accounts": "accounts"
+    },
+    "and": " and ",
+    "seconds": "{{s}} s",
+    "slow": "Still making it: a clinic with a whole sample day takes a little while"
+  },
+  "refused": {
+    "title": "We couldn't build your clinic just now",
+    "kept": "Your answers and number are saved with us, and our team will call to open your clinic for you",
+    "notKept": "Your number didn't reach us. Message us on WhatsApp and we'll open your clinic for you",
+    "network": "Your network has made as many test clinics as we allow at one time. You can build another {{when}}, or message us and we'll open one for you.",
+    "networkWhen": "on {{time}}",
+    "networkSoon": "soon",
+    "full": "All test clinics are busy at this moment. Try again in an hour, or message us and we'll open one for you.",
+    "bot-check": "The check that you are not a robot didn't finish. Please try again.",
+    "staff": "One of the staff numbers is more than a test clinic allows. Change it, then build your clinic.",
+    "failed": "Something went wrong on our side and the clinic wasn't built. Try again in a moment.",
+    "retry": "Try again",
+    "fixStaff": "Change the numbers",
+    "whatsapp": "Message us on WhatsApp",
+    "whatsappText": "Hello, I would like a test clinic on The Bear"
+  },
+  "_parked_proof": {
+    "h": "Clinics in Iraq already work on it",
+    "placeholder": "Waiting for the owner: a clinic in the network, its doctor's photo, name and a few words from him",
+    "body": "We are a team in Iraq, and you can reach a real person any day",
+    "whatsapp": "Message us on WhatsApp",
+    "call": "Call us"
+  }
+}

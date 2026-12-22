@@ -1,0 +1,105 @@
+// The landing pages' lead check (src/lib/leads/lead.ts). Run: npm run test:leads
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { checkLead, normalisePhone, salesMessageKind } from '../src/lib/leads/lead.ts';
+import { leadMessage } from '../src/lib/leads/notify.ts';
+
+const id = '62a3efab-146e-409a-bd6f-2207647c630c';
+const bear = { id, page: 'bear', lang: 'ar', state: 'partial', step: 5, name: 'علي حسن', phone: '0770 123 4567',
+  answers: { role: 'clinic-owner', clinicName: 'عيادة النور', specialty: 'internal', busy: 'medium', departments: ['lab', 'x'],
+    staff: { reception: 2, doctors: '٣', nurses: 100 } }, tags: { src: 'Card-2026', utm_medium: 'QR', utm_source: 'bad value!' } };
+
+test('Iraqi numbers in every usual form become +964 7…', () => {
+  for (const raw of ['07701234567', '0770 123 4567', '7701234567', '+964 770 123 4567', '00964-770-123-4567', '٠٧٧٠١٢٣٤٥٦٧', '۰۷۷۰۱۲۳۴۵۶۷']) {
+    assert.equal(normalisePhone(raw), '+9647701234567', raw);
+  }
+});
+
+test('short, odd or unreal numbers are refused', () => {
+  for (const raw of ['123', '0770123456', '+964 6811000302', '07701234567x', '', '+0 1234 5678']) {
+    assert.equal(normalisePhone(raw), null, raw);
+  }
+});
+
+test('a partial Bear lead keeps only known answers and lower-case tags', () => {
+  const out = checkLead(bear);
+  assert.equal(out.kind, 'lead');
+  if (out.kind !== 'lead' || out.lead.page !== 'bear') return;
+  assert.equal(out.lead.phone, '+9647701234567');
+  assert.deepEqual(out.lead.answers.departments, ['lab']);
+  assert.deepEqual(out.lead.answers.staff, { reception: 2, doctors: 3 });
+  assert.deepEqual(out.lead.tags, { src: 'card-2026', utm_medium: 'qr' });
+});
+
+test('nothing is stored without a phone; a sent lead needs a name', () => {
+  assert.deepEqual(checkLead({ ...bear, phone: '' }), { kind: 'refused', problems: ['phone'] });
+  assert.deepEqual(checkLead({ ...bear, state: 'sent', name: '' }), { kind: 'refused', problems: ['name'] });
+  assert.equal(checkLead({ ...bear, name: '' }).kind, 'lead');
+});
+
+test('a Kaleem lead', () => {
+  const out = checkLead({ id, page: 'kaleem', lang: 'en', state: 'sent', step: 4, name: 'Ali', phone: '07701234567',
+    contactBy: 'call', city: 'basra', answers: { need: 'home', jobs: ['lighting', 'rockets'], place: 'house', size: 'small', when: 'this-month' } });
+  assert.equal(out.kind, 'lead');
+  if (out.kind !== 'lead' || out.lead.page !== 'kaleem') return;
+  assert.deepEqual(out.lead.answers, { need: 'home', jobs: ['lighting'], place: 'house', size: 'small', when: 'this-month' });
+  assert.equal(out.lead.contactBy, 'call');
+});
+
+test('a filled honeypot is a bot', () => {
+  assert.deepEqual(checkLead({ ...bear, website: 'http://spam' }), { kind: 'bot' });
+});
+
+test('sales hears once of a visitor who left, once when sent, once of the test clinic', () => {
+  const lead = (state: string) => { const c = checkLead({ ...bear, state }); if (c.kind !== 'lead') throw new Error(); return c.lead; };
+  assert.equal(salesMessageKind(lead('partial'), false, null), null);
+  assert.equal(salesMessageKind(lead('partial'), true, null), 'left');
+  assert.equal(salesMessageKind(lead('partial'), true, 'left'), null);
+  assert.equal(salesMessageKind(lead('sent'), false, 'left'), 'sent');
+  assert.equal(salesMessageKind(lead('sent'), false, 'sent'), null);
+  assert.equal(salesMessageKind(lead('demo-made'), false, 'sent'), 'demo');
+  assert.equal(salesMessageKind(lead('demo-refused'), false, 'demo'), null);
+});
+
+test('a /bear-demo lead keeps its receptionist, doctors range, new departments and X-ray staff', () => {
+  const out = checkLead({ ...bear, answers: { role: 'receptionist', specialty: 'dental', doctors: '3-5',
+    departments: ['reception', 'xray', 'accounts', 'rockets'], staff: { reception: 6, xray: 2, doctors: 4 } } });
+  assert.equal(out.kind, 'lead');
+  if (out.kind !== 'lead' || out.lead.page !== 'bear') return;
+  assert.equal(out.lead.answers.role, 'receptionist');
+  assert.equal(out.lead.answers.doctors, '3-5');
+  assert.deepEqual(out.lead.answers.departments, ['reception', 'xray', 'accounts']);
+  assert.deepEqual(out.lead.answers.staff, { reception: 6, doctors: 4, xray: 2 });
+});
+
+test("a /bear-demo lead's phone is read by the domain's own parser (the wasm the page and the lead API load)", async () => {
+  const { readFileSync } = await import('node:fs');
+  const { initSync, readPhone } = await import('../src/lib/phone/clinic_phone_web.js');
+  initSync({ module: readFileSync(new URL('../src/lib/phone/clinic_phone_web_bg.wasm', import.meta.url)) });
+  const iraqi = (_page: string, raw: string) => {
+    const r = readPhone('iraq', raw) as { kind: string; value: { international: string } };
+    return r.kind === 'phone' ? `+${r.value.international}` : null;
+  };
+  for (const raw of ['07811000302', '7811000302', '+964 781 100 0302', '00964-781-100-0302', '٠٧٨١١٠٠٠٣٠٢']) {
+    const out = checkLead({ ...bear, phone: raw }, iraqi);
+    assert.equal(out.kind === 'lead' && out.lead.phone, '+9647811000302', raw);
+  }
+  assert.deepEqual(checkLead({ ...bear, phone: '0781 10' }, iraqi), { kind: 'refused', problems: ['phone'] });
+});
+
+test('the questions window: another role in his words, a searched specialty, a district', () => {
+  const out = checkLead({ ...bear, city: 'basra', answers: { role: 'other', roleOther: ' lab  owner ', specialty: 'pediatric-cardiology', district: 'zubair', departments: [], staff: {} } });
+  assert.ok(out.kind === 'lead' && out.lead.page === 'bear');
+  assert.equal(out.lead.answers.roleOther, 'lab owner');
+  assert.equal(out.lead.answers.specialty, 'pediatric-cardiology');
+  assert.equal(out.lead.answers.district, 'zubair');
+  assert.match(leadMessage(out.lead, 'sent'), /City: basra · Zubair/);
+});
+
+test('a specialty not in the list is kept as typed; an unknown district is not', () => {
+  const out = checkLead({ ...bear, answers: { role: 'doctor', specialty: 'other', specialtyOther: 'Aviation medicine', district: 'atlantis', departments: [], staff: {} } });
+  assert.ok(out.kind === 'lead' && out.lead.page === 'bear');
+  assert.equal(out.lead.answers.specialtyOther, 'Aviation medicine');
+  assert.equal(out.lead.answers.district, undefined);
+  assert.match(leadMessage(out.lead, 'sent'), /Aviation medicine/);
+});

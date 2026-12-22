@@ -1,0 +1,7 @@
+# Local development only (copy to .dev.vars, which git ignores). Never put real secrets in a committed file.
+# log = dry run: the message sales would get is written to the dev server's log.
+LEAD_NOTIFIER=log
+# To try the Telegram notifier locally, set these to a test bot and chat:
+# LEAD_NOTIFIER=telegram
+# TELEGRAM_BOT_TOKEN=
+# TELEGRAM_CHAT_ID=

@@ -1,0 +1,384 @@
+/* The app's one stylesheet (index.html): Tailwind with no prefix and shadcn/ui's names, light and dark.
+   Only src/ is read for classes. Every colour, edge and shadow of the
+   new design is set here and nowhere else (vault/3-design/next-shell.md "Levels and accent"); a page or a part only
+   names a level (bg-card, bg-muted, bg-field, bg-popover, bg-dialog) or a role (primary, selected, success…).
+   contrast.test.js reads this file and fails when a step or a text falls under its target. The font is Google Sans,
+   kept with the app (fonts.css). */
+@import 'tailwindcss' source(none);
+@import 'tw-animate-css';
+@import './fonts.css';
+@source './';
+
+/* Dark is the app's choice (the class on <html>, context/ThemeContext.jsx `plain`), never the system's */
+@custom-variant dark (&:is(.dark *));
+/* The sign-in pages' two columns: a landscape window from 48rem (AuthLayout) */
+@custom-variant side (@media (min-width: 48rem) and (orientation: landscape));
+
+/* ── 1 The accent: the clinic's colour, as shadcn's themes do it (a theme changes primary, ring, the charts and the
+   menu's active colours; never --accent, which is shadcn's hover surface). Here a whole accent is five numbers: its
+   hue, its chroma for the strong steps and for the tint, and its partner's hue and chroma (the charts' second
+   series); each chroma is the most that hue holds on screen at every step (the test checks the gamut). Every brand step below is made from them at a fixed
+   lightness, so white on the button, the tint under a selected row and the words on it keep their contrast for any
+   hue. The default is the logo's blue (#0a5fd8 = oklch 0.518 0.2 259.6; its button here at 0.5 for words on the page) and its teal (#0e9f8f, hue 182). A preset is
+   one data-accent on <html>, ready for a clinic setting; the test checks each preset, light and dark. */
+:root {
+  --brand-h: 259.6;
+  --brand-c: 0.19;
+  --brand-tint-c: 0.04;
+  --partner-h: 182;
+  --partner-c: 0.1;
+}
+[data-accent='teal'] { --brand-h: 184; --brand-c: 0.084; --brand-tint-c: 0.05; --partner-h: 259.6; --partner-c: 0.15; }
+[data-accent='green'] { --brand-h: 150; --brand-c: 0.13; --brand-tint-c: 0.055; --partner-h: 230; --partner-c: 0.11; }
+[data-accent='violet'] { --brand-h: 295; --brand-c: 0.2; --brand-tint-c: 0.045; --partner-h: 200; --partner-c: 0.095; }
+
+/* ── 2 Levels (light): the page darkest, a card a step lighter, a field and a popover white with their edge. Each
+   step is measured (contrast.test.js): card on page ≥ 1.2:1, a card's edge, a field's edge ≥ 3:1 (WCAG 1.4.11).
+   A slight cool hue (the brand's) on the greys, as the old app's rule. */
+:root, .light {
+  --radius: 0.625rem;
+  /* page */
+  --background: oklch(0.93 0 0);
+  --foreground: oklch(0.2 0 0);
+  /* card, and the menu (a card the page's height) */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0 0);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.2 0 0);
+  /* a panel inside a card: a well one step darker than the card (never on the page itself) */
+  --muted: oklch(0.962 0 0);
+  --muted-foreground: oklch(0.49 0 0);
+  /* a field: white with an edge of 3:1 */
+  --field: oklch(1 0 0);
+  --input: oklch(0.64 0 0);
+  /* a popover (menus, lists, the bell's panel): white, an edge and the popover shadow */
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0 0);
+  /* a window: the page's grey, so the cards inside it stand out as on a page */
+  --dialog: oklch(0.93 0 0);
+  --dialog-foreground: oklch(0.2 0 0);
+  /* edges: a card's, a divider's */
+  --border: oklch(0.87 0 0);
+  --sidebar-border: oklch(0.87 0 0);
+  /* hover: shadcn's accent, a grey (never the brand) */
+  --accent: oklch(0.95 0 0);
+  --accent-foreground: oklch(0.2 0 0);
+  --sidebar-accent: oklch(0.95 0 0);
+  --sidebar-accent-foreground: oklch(0.2 0 0);
+  --secondary: oklch(0.95 0 0);
+  --secondary-foreground: oklch(0.25 0 0);
+  /* the brand */
+  --primary: oklch(0.5 var(--brand-c) var(--brand-h));
+  --primary-foreground: oklch(1 0 0);
+  --link: var(--primary);
+  --ring: oklch(0.6 calc(var(--brand-c) * 0.85) var(--brand-h));
+  --sidebar-primary: oklch(0.5 var(--brand-c) var(--brand-h));
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-ring: oklch(0.6 calc(var(--brand-c) * 0.85) var(--brand-h));
+  /* selected (the menu's current page, a selected row, a toggle that is on): the brand's tint, never hover's grey */
+  --selected: oklch(0.91 var(--brand-tint-c) var(--brand-h));
+  --selected-foreground: oklch(0.42 calc(var(--brand-c) * 0.85) var(--brand-h));
+  /* charts: the brand, its partner, then lighter and darker steps of both */
+  --chart-1: oklch(0.5 var(--brand-c) var(--brand-h));
+  --chart-2: oklch(0.6 var(--partner-c) var(--partner-h));
+  --chart-3: oklch(0.7 calc(var(--brand-c) * 0.6) var(--brand-h));
+  --chart-4: oklch(0.45 calc(var(--partner-c) * 0.8) var(--partner-h));
+  --chart-5: oklch(0.38 calc(var(--brand-c) * 0.75) var(--brand-h));
+  /* statuses: words in a status colour on a card; a soft panel with its own words (notices, tags) */
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-soft: oklch(0.95 0.025 27);
+  --destructive-soft-foreground: oklch(0.45 0.17 27);
+  --success: oklch(0.5 0.12 150);
+  --success-soft: oklch(0.95 0.035 150);
+  --success-soft-foreground: oklch(0.4 0.1 150);
+  --warning: oklch(0.55 0.13 60);
+  --warning-soft: oklch(0.95 0.045 85);
+  --warning-soft-foreground: oklch(0.43 0.1 60);
+  --info: oklch(0.52 0.15 250);
+  --info-soft: oklch(0.95 0.025 250);
+  --info-soft-foreground: oklch(0.42 0.13 250);
+  /* shadows: a card's light lift, a popover's float, a window's */
+  --shadow-color: oklch(0.25 0 0);
+  --elevation-1: 0 1px 2px 0 oklch(0.25 0 0 / 0.08), 0 1px 3px 0 oklch(0.25 0 0 / 0.06);
+  --elevation-2: 0 4px 12px -2px oklch(0.25 0 0 / 0.12), 0 2px 4px -2px oklch(0.25 0 0 / 0.08);
+  --elevation-3: 0 20px 40px -12px oklch(0.25 0 0 / 0.3), 0 8px 16px -8px oklch(0.25 0 0 / 0.15);
+}
+
+/* ── 3 Levels (dark): the form builder mockup's look (the owner, 2026-12-08): zinc greys with a faint cool hue, a
+   near-black page, cards one quiet step lighter, soft edges; the brand a full blue with white words. */
+.dark {
+  --background: oklch(0.141 0.005 286);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.21 0.006 286);
+  --card-foreground: oklch(0.985 0 0);
+  --sidebar: oklch(0.21 0.006 286);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.274 0.006 286);
+  --muted-foreground: oklch(0.705 0.015 286);
+  --field: oklch(0.236 0.006 286);
+  --input: oklch(0.52 0.014 286);
+  --popover: oklch(0.236 0.006 286);
+  --popover-foreground: oklch(0.985 0 0);
+  --dialog: oklch(0.175 0.006 286);
+  --dialog-foreground: oklch(0.985 0 0);
+  --border: oklch(0.32 0.009 286);
+  --sidebar-border: oklch(0.32 0.009 286);
+  --accent: oklch(0.274 0.006 286);
+  --accent-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.274 0.006 286);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.274 0.006 286);
+  --secondary-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.54 var(--brand-c) var(--brand-h));
+  --primary-foreground: oklch(1 0 0);
+  --link: oklch(0.72 calc(var(--brand-c) * 0.75) var(--brand-h));
+  --ring: oklch(0.62 var(--brand-c) var(--brand-h));
+  --sidebar-primary: oklch(0.54 var(--brand-c) var(--brand-h));
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-ring: oklch(0.62 var(--brand-c) var(--brand-h));
+  --selected: oklch(0.3 calc(var(--brand-c) * 0.5) var(--brand-h));
+  --selected-foreground: oklch(0.9 var(--brand-tint-c) var(--brand-h));
+  --chart-1: oklch(0.66 calc(var(--brand-c) * 0.8) var(--brand-h));
+  --chart-2: oklch(0.7 var(--partner-c) var(--partner-h));
+  --chart-3: oklch(0.8 calc(var(--brand-c) * 0.5) var(--brand-h));
+  --chart-4: oklch(0.55 calc(var(--partner-c) * 0.9) var(--partner-h));
+  --chart-5: oklch(0.5 calc(var(--brand-c) * 0.8) var(--brand-h));
+  --destructive: oklch(0.7 0.17 25);
+  --destructive-soft: oklch(0.3 0.07 25);
+  --destructive-soft-foreground: oklch(0.88 0.06 25);
+  --success: oklch(0.72 0.13 150);
+  --success-soft: oklch(0.3 0.05 150);
+  --success-soft-foreground: oklch(0.88 0.07 150);
+  --warning: oklch(0.78 0.13 75);
+  --warning-soft: oklch(0.31 0.05 75);
+  --warning-soft-foreground: oklch(0.9 0.08 85);
+  --info: oklch(0.72 0.12 250);
+  --info-soft: oklch(0.3 0.06 250);
+  --info-soft-foreground: oklch(0.88 0.06 250);
+  --elevation-1: 0 1px 2px 0 oklch(0 0 0 / 0.4);
+  --elevation-2: 0 6px 16px -2px oklch(0 0 0 / 0.55), 0 2px 4px -2px oklch(0 0 0 / 0.4);
+  --elevation-3: 0 24px 48px -12px oklch(0 0 0 / 0.7), 0 8px 16px -8px oklch(0 0 0 / 0.5);
+}
+
+@theme inline {
+  /* The brand as words (links, a selected name): darker than the button in light, lighter in dark */
+  --color-link: var(--link);
+  /* One font for Arabic and Latin (fonts.css); the system's own for anything it has no letter for */
+  --font-sans: 'Google Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  /* Tailwind's shadow scale on the three elevations, so shadcn's own classes take them in both modes:
+     xs and sm a card's or a field's (1), md and lg a popover's (2), xl and 2xl a window's (3) */
+  --shadow-2xs: var(--elevation-1);
+  --shadow-xs: var(--elevation-1);
+  --shadow-sm: var(--elevation-1);
+  --shadow-md: var(--elevation-2);
+  --shadow-lg: var(--elevation-2);
+  --shadow-xl: var(--elevation-3);
+  --shadow-2xl: var(--elevation-3);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-field: var(--field);
+  --color-dialog: var(--dialog);
+  --color-dialog-foreground: var(--dialog-foreground);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-foreground: var(--info-soft-foreground);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* A button or a link under the pointer says it can be pressed */
+  button:not(:disabled), [role='button']:not(:disabled), a[href] {
+    cursor: pointer;
+  }
+}
+
+/* ── Touch (vault/3-design/touch.md, desk #474) ──
+   A tablet held upright: a medium window takes the screen's height like a full one (a 46rem box left half the screen
+   empty, its form scrolling in a small box). Not on a computer, whose screen is wide */
+@media (pointer: coarse) and (orientation: portrait) and (min-width: 42rem) {
+  .app-window--medium > .ui-window-box { block-size: 100%; }
+}
+/* The page held still behind an open window or the side menu (desk #547): the window (visit/Window.jsx) and Radix's
+   sheets and lists (react-remove-scroll) lock only the body, and an Android browser that moves its own address bar
+   (DuckDuckGo, a WebView) still took a fling as the page's scroll: it grew or moved the page by the bar's height while
+   the bar stayed, so the window's foot went under the screen's edge or a black band showed below the app. With the
+   root locked too the browser sees a page that cannot scroll and keeps its bar where it is */
+html:has(> body:is([data-window-open], [data-scroll-locked])) {
+  overflow: hidden;
+}
+/* A touch keyboard up on an iPad or an iPhone (data/keyboardRoom.js): Safari keeps the page's height, so the window is
+   fitted in the room the keyboard leaves and its main button stays above the keys. Android shrinks the page itself
+   (index.html's interactive-widget), so the fixed window already fits */
+.keyboard-open .ui-window.app-window:not(.app-window--page) {
+  inset-block: var(--visible-top) auto;
+  block-size: var(--visible-height);
+}
+/* The visit's page with an iPad's keyboard up: the page fits in the room left, so its footer (Complete) and the field
+   being typed in stay above the keys */
+.keyboard-open .ui-window.app-window--page {
+  block-size: calc(var(--visible-top) + var(--visible-height));
+}
+/* …and the field brought into view clears the floating footer that the page's scroll passes under */
+.keyboard-open .ui-window :is(input, textarea, select) { scroll-margin-block-end: 6rem; }
+/* A touch tablet: every target at least 44px tall (main's desk #474: "checkboxes are hard to click"; a phone keeps its
+   own sizes): the buttons, a tick's or a switch's row, a search field and its list button; a term with its meaning
+   (an inline word) grows its tap area without moving the line */
+@media (pointer: coarse) and (min-width: 42rem) {
+  [data-slot=button], [data-slot=select-trigger], .check-row, .switch-row, .kit-combo-input { min-block-size: 44px; }
+  [data-slot=button][data-size^=icon] { min-inline-size: 44px; }
+  .kit-combo-toggle { block-size: 44px; inline-size: 40px; margin-inline-end: 0; }
+  .kit-definition { padding-block: 12px; margin-block: -12px; }
+}
+/* A touch tablet: a row's ⋮ held at the row's end while a wide table scrolls under it */
+@media (pointer: coarse) and (min-width: 42rem) {
+  td:last-child:has(> .row-menu-trigger, > * > .row-menu-trigger) {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+    background: var(--card);
+  }
+}
+
+
+/* A search's matched letters (components/Marked.jsx; the owner, 2026-12-08): bold in the text's own colour, no
+   yellow block and no extra space, as a launcher or the browser's address bar marks them */
+@layer components {
+  .search-mark { background: transparent; color: inherit; font-weight: 650; padding: 0; }
+}
+
+
+
+/* A name in the other script stays on its column's side (The Bear's reception, 15 Dec 2026: English with Arabic patient
+   names — Reception Queue's and Patients' names stood at the column's far end, away from its header and from the status
+   tag under them; the same in Arabic with an English name). In a table's cell or a phone's row, words that take their own
+   direction (dir="auto": so a name cut short loses its end, never its first name) keep the cell's alignment: only the
+   words turn, never the side they start from. In the components layer, so a cell's own utility class still wins */
+@layer components {
+  :is(td, th, .phone-row) [dir='auto']:not(input, textarea, select) { text-align: -webkit-match-parent; text-align: match-parent; }
+}
+
+/* A window's parts one under another never touch (desk #521: Return money's summary bar touched the card above it):
+   the body's own children a Stack's step apart (1rem), whatever the window; a page's first card keeps its own margin.
+   In the components layer, so a window that lays its body out itself (a utility class) still wins */
+@layer components {
+  .ui-window-body > * + * { margin-block-start: 1rem; }
+  .ui-window-body > .page-card + * { margin-block-start: 0; }
+  .patient-file .ui-window-body > * + * { margin-block-start: 0; }
+}
+
+/* The patient file's title, the patient's name: the same while the file's code downloads (components/OpeningWindow.jsx,
+   `.patient-file-opening`), so the title stays still when the file fills the window (Plane DEV-112) */
+:is(.patient-file, .patient-file-opening) .ui-window-title { font-size: 1.75rem; line-height: 1.2; }
+@media (max-width: 42rem) { :is(.patient-file, .patient-file-opening) .ui-window-title { font-size: 1.25rem; } }
+
+/* The builder's boxes in the filled form (the owner, 2026-12-08 and 2026-12-13, from the form builder): every question in
+   its own thin dashed box, a section its heading over its rows (visit/FormFields.jsx) */
+@layer components {
+  .form-field-dash { flex: 1 1 0; min-width: 0; border: 1px dashed var(--form-line-strong); border-radius: var(--radius-lg); padding: 0.625rem 0.75rem 0.75rem; }
+}
+
+/* The filled form looks like the builder's paper (formBuilder/builder.css .fb-card; the owner, 2026-12-08: "I like the
+   builder look 10 times more"): a question outside a section in its own frame (inside one only the section's), its label strong in the text's colour, a unit inside
+   the number at its end, the normal range under it, tick boxes and a few choices as chips in a wrapping row. Unlayered,
+   so it wins over the kit's utility classes (CheckRow's -mx-2 px-2). */
+:root { --form-line-strong: color-mix(in oklch, var(--border), var(--foreground) 22%); }
+.form-group-title { font-size: 1.125rem; font-weight: 700; }
+/* The rows as the builder's paper draws them (formBuilder/builder.css .fb-rows, .fb-row): its parts side by side in equal
+   shares, the boxes of a row as tall as its tallest; on a narrow form (a phone) one under another, one column */
+.form-look { container-type: inline-size; }
+.form-rows { display: flex; flex-direction: column; gap: 0.75rem; }
+.form-look > .visit-block:not(:first-child) { margin-block-start: 0.75rem; }
+.form-row--framed { display: flex; gap: 0.75rem; align-items: stretch; }
+.form-row--framed > * { flex: 1 1 0; min-width: 0; }
+@container (max-width: 32.5rem) {
+  .form-row--framed { flex-direction: column; }
+  .form-row--framed > * { flex: 0 0 auto; }
+}
+.form-look .kit-field > .kit-label,
+.form-look .kit-group > legend.kit-label,
+.form-look .kit-toggle > .kit-label { font-size: 0.9rem; font-weight: 600; color: var(--foreground); }
+.form-look .kit-group > legend.kit-label { margin-block-end: 0.5rem; }
+.kit-unit-box > .kit-input { padding-inline-end: calc(var(--unit-room, 4ch) + 1.25rem); }
+.kit-unit { position: absolute; inset-block: 0; inset-inline-end: 0.75rem; display: flex; align-items: center; pointer-events: none;
+  color: var(--muted-foreground); font-size: 0.875rem; font-weight: 500; }
+.form-hint { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8rem; }
+.form-hint bdi { color: var(--foreground); font-weight: 500; }
+.form-chips > div, .form-chips > [role='radiogroup'] { flex-direction: row; flex-wrap: wrap; gap: 0.5rem; }
+.form-chips .check-row {
+  margin-inline: 0;
+  min-block-size: 2.5rem;
+  padding-block: 0.25rem;
+  padding-inline: 0.75rem;
+  gap: 0.5rem;
+  border: 1px solid var(--form-line-strong);
+  border-radius: 999px;
+  background: var(--field);
+}
+.form-chips .check-row:hover { background: var(--muted); }
+.form-chips .check-row:has([data-state='checked']) { border-color: var(--primary); background: var(--selected); color: var(--selected-foreground); }
+@media (pointer: coarse) { .form-chips .check-row { min-block-size: 2.75rem; } }
+
+/* Print preview's sheets (entry/printPrepare/EnginePages.jsx, PageWords.jsx): paper is white and its words black
+   whatever the app's theme, as it prints; a field laid over the paper's own words is clear until it is typed in */
+.print-page { background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 2px 10px rgb(0 0 0 / 0.12); }
+.print-page-words { font-family: "Clinic Print", Tahoma, Arial, sans-serif; background: transparent; color: transparent; caret-color: #000; cursor: text; }
+.print-page-words:hover { box-shadow: 0 0 0 1px rgb(11 87 208 / 0.45); }
+.print-page-words:focus, .print-page-words:focus-visible { background: #fff; color: #000; outline: none; box-shadow: 0 0 0 2px rgb(11 87 208); }
+.print-page-words[data-selected]:not(:focus) { background: rgb(11 87 208 / 0.15); box-shadow: 0 0 0 2px rgb(11 87 208 / 0.7); }
+/* (a line not there yet: its field waits in the gap under the title and opens when pointed at or typed in) */
+.print-page-words--waiting { height: var(--wait); }
+.print-page-words--waiting:hover, .print-page-words--waiting:focus, .print-page-words:hover + .print-page-words--waiting, .print-page-words:focus + .print-page-words--waiting { height: var(--open); }
+.print-page-words::placeholder { color: transparent; }
+/* A part shown on the page from its card in the panel (entry/PrintPrepare.jsx `locate`): the ring of a section jumped to, the visit's own (visit/found.js, visit.css `visit-found`) */
+.print-pages-box .print-found { outline: 2px solid transparent !important; outline-offset: 1px; animation: visit-found 1.4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .print-pages-box .print-found { animation: none; outline-color: var(--ring) !important; } }
+.print-page-words--empty:hover, .print-page-words--empty:focus, .print-page-words:hover + .print-page-words--empty, .print-page-words:focus + .print-page-words--empty { background: #fff; }
+.print-page-words--empty:hover::placeholder, .print-page-words--empty:focus::placeholder, .print-page-words:hover + .print-page-words--empty::placeholder, .print-page-words:focus + .print-page-words--empty::placeholder { color: rgb(0 0 0 / 0.45); }

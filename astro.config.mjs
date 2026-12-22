@@ -4,6 +4,9 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import cloudflare from "@astrojs/cloudflare";
+import react from "@astrojs/react";
+import tailwindcss from "@tailwindcss/vite";
+import { fileURLToPath } from "node:url";
 import rehypeYouTube from "./src/lib/rehype-youtube.mjs";
 import rehypeLazyImages from "./src/lib/rehype-lazy-images.mjs";
 import rehypeResponsiveImages from "./src/lib/rehype-responsive-images.mjs";
@@ -27,16 +30,32 @@ export default defineConfig({
   integrations: [
     sitemap({
       // `/` is a 301 to /en/ at the edge; redirects don't belong in a sitemap.
+      // /bear-demo/ stays out while it is tried (its pages say noindex too).
       // /admin/ (CMS) and /{locale}/dev-blocks/ (widget preview) are internal.
       filter: (page) => {
         const path = new URL(page).pathname;
-        return path !== "/" && !path.startsWith("/admin/") && !/^\/(en|ar)\/dev-blocks\//.test(path);
+        return path !== "/" && !path.startsWith("/admin/") && !path.includes("/bear-demo/") && !/^\/(en|ar)\/dev-blocks\//.test(path);
       },
       // Per-URL <lastmod> based on the source file's last git commit.
       // See src/lib/sitemap-lastmod.mjs.
       serialize: serializeWithLastmod,
     }),
+    react({ include: ["**/bear-demo/**", "**/web-ui/**"] }),
   ],
+  // The Bear's landing page (/bear-demo/): the clinic app's shadcn parts and stylesheet (src/web-ui, copied as they are)
+  // on Tailwind 4; `@/` is their folder. Development only: the page tried on a phone through its own address.
+  server: { allowedHosts: ["demovlanding.kaleem.dev"] },
+  vite: {
+    plugins: [tailwindcss()],
+    resolve: {
+      alias: {
+        "@": fileURLToPath(new URL("./src/web-ui", import.meta.url)),
+        // Cloudflare's runtime has no MessageChannel, which React's browser build of the server renderer needs as it
+        // loads: the Worker would not start. Its edge build does without. Not in development (Node).
+        ...(process.argv.includes("build") ? { "react-dom/server": "react-dom/server.edge" } : {}),
+      },
+    },
+  },
   adapter: cloudflare({
     platformProxy: {
       enabled: true,

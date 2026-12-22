@@ -1,7 +1,9 @@
 {
   "name": "kaleem-web",
   "compatibility_date": "2025-04-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "main": "./dist/_worker.js/index.js",
   "assets": {
     "directory": "./dist",
@@ -11,5 +13,9 @@
     "enabled": true
   },
   "upload_source_maps": true,
-  "previews": {}
+  "previews": {},
+  "vars": {
+    "LEAD_NOTIFIER": "telegram",
+    "LEAD_RATE_LIMIT": "10"
+  }
 }

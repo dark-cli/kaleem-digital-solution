@@ -1,0 +1,159 @@
+/* The Bear's page at /bear-demo: the clinic app's one stylesheet (web-ui/next.css, copied as it is: Tailwind 4, its
+   tokens, levels and Google Sans) and the classes this page's own files use. Nothing below sets a colour, an edge or a
+   shape but the brochure's world (its own tokens, last section): layout and motion only. */
+@import '../web-ui/next.css';
+@source '../components/bear-demo';
+
+/* ── The page's one type scale (unslop: hierarchy from size and colour; 400 and 500, 600 only for the hero's h1) ──
+   Every text on the page uses one of these five, and the steps between them are wide on purpose (the owner,
+   2026-12-22: the page "feels cheap": its type was timid). Phone / desktop (48rem and up), in px:
+   t-h1 34/60 · t-h2 28/44 · t-sub 18/22 (the line under a title) · t-h3 19/22 · t-body 16/18 · t-small 13/14.
+   Arabic: never tracked, headings 1.3 to 1.5, body 1.75, small 1.6 (rtl.md). */
+.t-h1 { font-size: 2.125rem; line-height: 1.15; font-weight: 600; text-wrap: balance; }
+.t-h2 { font-size: 1.75rem; line-height: 1.2; font-weight: 500; text-wrap: balance; }
+.t-h3 { font-size: 1.1875rem; line-height: 1.4; font-weight: 500; }
+.t-sub { font-size: 1.125rem; line-height: 1.55; text-wrap: pretty; }
+.t-body { font-size: 1rem; line-height: 1.6; }
+.t-small { font-size: 0.8125rem; line-height: 1.5; }
+@media (min-width: 48rem) {
+  .t-h1 { font-size: 3.75rem; line-height: 1.08; }
+  .t-h2 { font-size: 2.75rem; line-height: 1.15; }
+  .t-h3 { font-size: 1.375rem; }
+  .t-sub { font-size: 1.375rem; }
+  .t-body { font-size: 1.125rem; }
+  .t-small { font-size: 0.875rem; }
+}
+/* a question in the window: the window is 32rem wide, so its heading keeps the phone's step up */
+[role='dialog'] .t-h2 { font-size: 1.625rem; }
+@media (min-width: 48rem) { [role='dialog'] .t-h2 { font-size: 2rem; } }
+:lang(ar) :is(.t-h1, .t-h2, .t-sub, .t-h3, .t-body, .t-small) { letter-spacing: 0; }
+:lang(ar) :is(.t-h1, .t-h2) { line-height: 1.3; }
+:lang(ar) .t-h3 { line-height: 1.5; }
+:lang(ar) .t-sub { line-height: 1.65; }
+:lang(ar) .t-body { line-height: 1.75; }
+:lang(ar) .t-small { line-height: 1.6; }
+
+html { scroll-behavior: smooth; scroll-padding-block-start: 5rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* the phone's sticky button slides in once the hero's form is passed (Path.jsx sets data-on) */
+[data-sticky] { translate: 0 110%; transition: translate 0.25s ease; }
+[data-sticky][data-on] { translate: 0 0; }
+/* the hero's bear: its still fades out as the animated canvas (AnimatedBear sets its opacity to 1) fades in */
+[data-bear-figure] > img { transition: opacity 0.24s ease-out; }
+[data-bear-figure]:has(canvas[style*='opacity: 1']) > img { opacity: 0; }
+/* his coat's foot melts into whatever is behind him: the bottom ~13 % of the box fades to transparent, on the still
+   and the canvas alike (both reach 7 % above the box, so the fade starts at 88 % of their own height) */
+[data-bear-figure] > img, [data-bear-figure] canvas {
+  mask-image: linear-gradient(to bottom, #000 0 88%, transparent 100%);
+}
+
+/* The questions' window: each new question (and the building screen) fades and rises in, once, 200 ms on the page's
+   one ease; transform and opacity only, none with reduced motion */
+@keyframes bear-q-in { from { opacity: 0; transform: translateY(8px); } }
+.q-in { animation: bear-q-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .q-in { animation: none; } }
+
+/* ── The brochure's world (the printed brochure of 16 Dec, whose QR code brings people here; bear-brand/print-office):
+   its deep blue, its navy cards, its sky-ringed step numbers, and its icon pattern (patterns/png-tiles/icons-light.png
+   at the bands' scale, make_bands.py: white ink, at most 0.28, strong at the top and bottom edges and gone in the
+   middle as the brochure's bands). The brochure is set in Readex Pro; this page keeps the app's Google Sans. ── */
+@theme {
+  --color-brochure-deep: #06215e;   /* the dark panels (.cdark) */
+  --color-brochure-navy: #0a2e7a;   /* a step number's disc (.num) */
+  --color-brochure-ink: #04143c;    /* the panels' navy, and the steps' cards at half (.stx) */
+  --color-brochure-sky: #8fd3ff;    /* a step number's ring, the cards' edge */
+  --color-brochure-on: #ffffff;
+  --color-brochure-on-muted: #e6f4ff; /* the lead lines on a picture (.prob) */
+  --color-brochure-ice: #eef5fc;    /* the light bands' tint: the mountain's snow in its blue light */
+  /* The three sizes (illustrations.jsx GrowthScene): the floe (The Bear, a white slab), the blocks on it in two blues (each a top
+     and two walls), the doctor's own block, and the flat shadow on the band */
+  /* The questions' map of Iraq (IraqMap.jsx): the page round it, a place, one under the pointer, the others */
+  --color-map-water: #eef5fc;
+  --color-map-place: #c3daf9;
+  --color-map-over: #8fbaf7;
+  --color-map-far: #dfe9f6;
+  --color-iso-floe: #ffffff;
+  --color-iso-floe-side: #cddff8;
+  --color-iso-floe-shade: #aecaf3;
+  --color-iso-seed: #0a6fc2;
+  --color-iso-near: #8fbcf8;
+  --color-iso-near-side: #6ea6f5;
+  --color-iso-near-shade: #4a89e6;
+  --color-iso-far: #e3eefd;
+  --color-iso-far-side: #c3daf9;
+  --color-iso-far-shade: #a5c5f5;
+  --color-iso-shadow: #0a56c21f;
+}
+:root { --brochure-pattern-opacity: 0.28; --brochure-pattern-size: 13.75rem; }
+.brochure-world { position: relative; isolation: isolate; background-color: var(--color-brochure-deep); color: var(--color-brochure-on); }
+.brochure-pattern::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: url('/bear-demo/pattern-icons.webp') 0 0 / var(--brochure-pattern-size) repeat;
+  opacity: var(--brochure-pattern-opacity);
+  mask-image: linear-gradient(to bottom, #000 0, transparent 32%, transparent 68%, #000 100%);
+}
+/* the hero's mountain (preloaded in the head): painted as the scene's backdrop, behind the words and the form; not
+   mirrored in Arabic */
+.hero-scene::before { content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: url('/bear-demo/mountain-800.webp') 50% 35% / cover no-repeat; }
+@media (min-width: 48rem) { .hero-scene::before { background-image: url('/bear-demo/mountain-1600.webp'); } }
+/* the hero's scrim: the brochure panels' navy, softly deeper on the words' side (the reading side) so they keep 4.5:1 */
+.hero-scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to right, color-mix(in oklab, var(--color-brochure-ink) 55%, transparent), transparent 70%); }
+[dir='rtl'] .hero-scrim { background: linear-gradient(to left, color-mix(in oklab, var(--color-brochure-ink) 55%, transparent), transparent 70%); }
+@media (max-width: 47.99rem) { .hero-scrim, [dir='rtl'] .hero-scrim { background: color-mix(in oklab, var(--color-brochure-ink) 25%, transparent); } }
+
+/* the hero's foot: the mountain sinks into the booking band's deep blue (one tone, the brochure panels' own fade), so
+   the two bands are one night with no seam */
+.hero-scene::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 40%; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--color-brochure-deep)); }
+/* the drawings' depth on the deep blue: one soft shadow in the brochure's navy */
+.drawing-lift { filter: drop-shadow(0 16px 24px color-mix(in oklab, var(--color-brochure-ink) 55%, transparent)); }
+.drawing-rest { filter: drop-shadow(0 12px 20px color-mix(in oklab, var(--color-brochure-navy) 14%, transparent)); }
+
+/* A calmer day's flow: the lab's result goes back to the doctor, a dashed line at the cards' reading end from the
+   third card's middle up to the second's (cards 4rem, the arrows between them 2.25rem), an arrowhead into the doctor */
+.flow-back { position: absolute; inset-inline-end: 0; inset-block-start: 8.25rem; block-size: 6.25rem; inline-size: 1.75rem;
+  border: 2px dashed var(--primary); border-inline-start: 0; border-start-end-radius: 0.75rem; border-end-end-radius: 0.75rem; color: var(--primary); }
+.flow-back > svg { position: absolute; inset-block-start: -0.6875rem; inset-inline-start: -0.5rem; }
+
+/* ── It grows (illustrations.jsx GrowthScene). Without JS or with reduced motion nothing here applies and each size
+   is its finished still. The page's small script arms a drawing ([data-armed]: held at its first frame, which is
+   already a whole picture: the doctor's block on a small floe) and lets it run once when it comes into view
+   ([data-in]): the floe widens from under his block, then the blocks land one by one. Transform and opacity only. ── */
+@keyframes grow-floe { from { transform: scale(0.36); } }
+@keyframes grow-block { from { opacity: 0; transform: translateY(-22px); } }
+[data-armed] .grow-floe { transform-box: fill-box; transform-origin: 50% 100%; animation: grow-floe 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--grow-wait, 0s) both paused; }
+[data-armed] .grow-block { animation: grow-block 480ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--grow-wait, 0s) + 250ms + var(--i) * 55ms) both paused; }
+[data-armed][data-in] :is(.grow-floe, .grow-block) { animation-play-state: running; }
+/* side by side, the three sizes grow in turn */
+@media (min-width: 48rem) { .grow-2 { --grow-wait: 250ms; } .grow-3 { --grow-wait: 600ms; } }
+@media (prefers-reduced-motion: reduce) { :is(.grow-floe, .grow-block) { animation: none !important; } }
+
+/* ── The full-body bear, a variant (?bear=full, BearDemoPage's head): off by default, and then the half-body one is
+   away. He stands: a soft shadow in the brochure's navy under his feet. At the last call he stands on the footer's
+   line, at the band's reading end (under the words on a phone). ── */
+.bear-full { display: none; position: relative; }
+[data-bear='full'] .bear-full { display: block; }
+[data-bear='full'] .bear-half { display: none; }
+.bear-alive { position: absolute; max-width: none; cursor: pointer; }
+.bear-stands::after { content: ''; position: absolute; inset-inline: 12%; inset-block-end: -0.375rem; block-size: 0.875rem; z-index: -1;
+  border-radius: 50%; background: var(--color-brochure-ink); opacity: 0.55; filter: blur(6px); }
+[data-bear='full'] .bear-last { margin-block: 1.5rem -5rem; }
+@media (min-width: 48rem) {
+  [data-bear='full'] .bear-last { position: absolute; margin: 0; inset-block-end: 0; inset-inline-end: max(2rem, calc((100vw - 72rem) / 2 + 2rem)); }
+}
+
+/* ── The questions' map of Iraq (IraqMap.jsx): the map moves in on a governorate; a picked place in the primary ── */
+.map-move { transition: transform 420ms cubic-bezier(0.2, 0, 0, 1); }
+.map-place, .map-far { stroke: var(--card); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; cursor: pointer; transition: fill 150ms; outline: none; }
+.map-place { fill: var(--color-map-place); }
+.map-far { fill: var(--color-map-far); }
+@media (hover: hover) { .map-place:hover { fill: var(--color-map-over); } .map-far:hover { fill: var(--color-map-place); } }
+.map-place:focus-visible { stroke: var(--ring); stroke-width: 3; }
+.map-place[aria-checked='true'] { fill: var(--primary); }
+.map-names { pointer-events: none; animation: map-names 260ms 220ms both; }
+.map-names text { fill: var(--color-brochure-ink); font-weight: 500; paint-order: stroke; stroke: var(--color-map-place); stroke-width: 3; stroke-linejoin: round; }
+.map-names text[data-on] { fill: var(--primary-foreground); stroke: var(--primary); font-weight: 600; }
+@keyframes map-names { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .map-move { transition: none; } .map-names { animation: none; } }
