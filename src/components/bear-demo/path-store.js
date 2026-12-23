@@ -1,10 +1,10 @@
 // The path's one state, its window's: step 1's name and phone, the questions' answers, which screen shows. Kept in this browser on every change
 // and restored quietly, with no notice (a field's X or the window's Back is the way out; the owner, 2026-12-22), and
-// on our server from a valid phone on (lib/client/lead-saver.ts: the lead is sent the moment step 1 is valid, then updated as the answers change). The last button asks demo.kaleem.dev for
+// on the demo server from the first letter on, finished or not (lib/client/visit.ts; the owner, 2026-12-23), where the page is recorded too. The last button asks demo.kaleem.dev for
 // the test clinic, or, when he came for the system itself (mode 'order'; the owner, 2026-12-23), sends the same answers to
 // us on WhatsApp and saves them (GET /demo/setup, POST /demo/clinics) and hands the browser over to it.
 import { useSyncExternalStore } from 'react'
-import { LeadSaver } from '../../lib/client/lead-saver'
+import { VisitSaver, recordVisit } from '../../lib/client/visit'
 import { readTags } from '../../lib/client/tags'
 import { track, setTrackBase } from '../../lib/client/track'
 import { DISTRICTS } from '../../lib/leads/districts.ts'
@@ -83,7 +83,7 @@ function phoneOf(text) {
   return r.kind === 'phone' ? `+${r.value.international}` : null
 }
 
-/** Once, from the island: the page's words and settings, what this browser kept, the lead's saver. */
+/** Once, from the island: the page's words and settings, what this browser kept, the visit's saver and its recording. */
 export function boot(c) {
   if (state.ready) return
   config = c
@@ -96,16 +96,20 @@ export function boot(c) {
   const keptPath = path && typeof path.id === 'string' ? path : null
   const values = { ...emptyValues(), ...(keptPath?.values ?? {}) }
   const restored = !!(keptStart.name || keptStart.phone || keptPath)
-  saver = new LeadSaver(() => leadBody('partial'))
+  saver = new VisitSaver(c.demoUrl, () => state.id, visitForm)
   // Answers kept before the lists changed: a specialty with no words of its own is asked again
   if (values.specialty && !values.specialtyText) values.specialty = ''
   // Where he stopped: a question, once step 1 was done; else step 1
   const step = keptStart.sent ? Math.min(keptPath?.step ?? FIRST_QUESTION, STEPS) : 1
   set({ ready: true, start: keptStart, id: keptPath?.id ?? uuid(), step, values, mode: keptPath?.mode === 'order' ? 'order' : 'test', ordered: keptPath?.ordered === true })
+  savePath() // (the visit's id, from the first look)
   if (restored) track('form_restored', { step: state.step })
   if (keptStart.name && !nameProblem(keptStart.name)) set({ startValid: { ...state.startValid, name: true } })
+  // Everyone who opens the page is recorded, from the start (the owner, 2026-12-23): never put off until the page is idle
+  void recordVisit(config.demoUrl, state.id)
   // The parser comes when the browser is idle (or when the window opens, whichever is first)
-  const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 1200))
+  // (with the moving background a weak phone is never idle: the time limit)
+  const idle = (work) => (window.requestIdleCallback ? window.requestIdleCallback(work, { timeout: 1500 }) : setTimeout(work, 1200))
   idle(() => void loadPhone())
 }
 
@@ -130,7 +134,7 @@ export function typeName(raw) {
   // A refusal goes as the person types again; it comes back only at the next try
   set({ start: { ...state.start, name: raw }, startErrors: { ...state.startErrors, name: null }, startValid: { ...state.startValid, name: false } })
   saveStart()
-  if (state.start.sent && phoneE164) saver.soon()
+  saver.soon()
 }
 
 /**
@@ -147,7 +151,7 @@ export function typePhone(raw, caret, quiet = false) {
   phoneE164 = whole ? phoneOf(shown) : null
   set({ start: { ...state.start, phone: shown }, startErrors: { ...state.startErrors, phone: null }, startValid: { ...state.startValid, phone: !!phoneE164 } })
   saveStart()
-  if (state.start.sent && phoneE164) saver.soon()
+  saver.soon()
   return caret === null ? null : at
 }
 
@@ -205,6 +209,7 @@ export function followAddress() {
 const goTo = (step) => {
   set({ step, errors: {} })
   savePath()
+  saver.soon()
   history.pushState(entry(step, (history.state?.depth ?? 0) + 1), '', '#build')
 }
 
@@ -227,7 +232,7 @@ export function answerAll(given) {
   for (const name of Object.keys(given)) delete errors[name]
   set({ values, errors })
   savePath()
-  if (phoneE164 && state.start.sent) saver.soon()
+  saver.soon()
 }
 
 function problemOf(field, v) {
@@ -264,7 +269,7 @@ export function back() {
   }
 }
 
-// ── The lead ──
+// ── The form, as the demo server keeps it ──
 function busyOf(doctors) {
   switch (doctors) {
     case '1': return 'small'
@@ -273,31 +278,35 @@ function busyOf(doctors) {
     default: return ''
   }
 }
-function answersOf(v) {
-  const staff = {}
-  for (const d of deps(v)) { const n = Number.parseInt(String(v.staff?.[STAFF_OF[d]] ?? ''), 10); if (Number.isInteger(n)) staff[STAFF_OF[d]] = n }
-  if (DOCTORS_N[v.doctors]) staff.doctors = DOCTORS_N[v.doctors]
-  const typed = v.specialtyText.trim()
-  return { role: v.role, roleOther: v.role === 'other' ? v.roleOther.trim() : '', specialty: v.specialty || (typed ? 'other' : ''), specialtyOther: v.specialty ? '' : typed, district: v.district, doctors: v.doctors, busy: busyOf(v.doctors), departments: deps(v), staff, system: state.ordered }
+/** What he answered, a question and its answer in the page's words: the WhatsApp message's lines and what we read */
+function answersSaid(v) {
+  const w = config.words.order, q = config.words.form.q
+  const role = v.role === 'other' && v.roleOther.trim() ? v.roleOther.trim() : q.role.options[v.role]
+  const parts = deps(v).map((d) => `${q.departments.options[d]} ${v.staff?.[STAFF_OF[d]] ?? ''}`.trim()).join(config.lang === 'ar' ? '، ' : ', ')
+  return [[w.role, role], [w.specialty, v.specialtyText.trim()], [w.place, v.city && placeOf(v)], [w.doctors, q.doctors.options[v.doctors]], [w.departments, parts]]
+    .filter(([, said]) => said)
 }
-function leadBody(leadState) {
-  if (!phoneE164 || !state.start.sent) return null
-  const v = state.values
+let sent = false // the last button pressed for a test clinic
+const pairs = (all) => all.map(([question, answer]) => ({ question, answer: String(answer).slice(0, 300) }))
+/** Nothing to keep yet: null (a visit that only looked is known by its recording) */
+function visitForm() {
+  const v = state.values, name = state.start.name.trim(), typed = state.start.phone.trim()
+  const answers = answersSaid(v)
+  if (v.website || (!name && !typed && answers.length === 0)) return null
   return {
-    id: state.id, page: 'bear', lang: config.lang, state: leadState, step: state.step, name: state.start.name.trim(),
-    phone: phoneE164, city: v.city, answers: answersOf(v), tags, website: v.website ?? '',
+    state: state.ordered ? 'ordered' : sent ? 'sent' : 'filling', step: state.step, of: STEPS, language: config.lang,
+    ...(name ? { name: name.slice(0, 200) } : {}),
+    ...(phoneE164 ? { phone: phoneE164 } : typed ? { typedPhone: typed.slice(0, 40) } : {}),
+    answers: pairs(answers), tags: pairs(Object.entries(tags).filter(([, said]) => said)),
   }
 }
 
 // ── The order: The Bear for his clinic ──
 /** The WhatsApp message with his answers, in the page's language, he sends himself */
 export function orderHref() {
-  const v = state.values, w = config.words.order, q = config.words.form.q
-  const role = v.role === 'other' && v.roleOther.trim() ? v.roleOther.trim() : q.role.options[v.role]
-  const parts = deps(v).map((d) => `${q.departments.options[d]} ${v.staff?.[STAFF_OF[d]] ?? ''}`.trim()).join(config.lang === 'ar' ? '، ' : ', ')
-  const lines = [[w.name, state.start.name.trim()], [w.phone, phoneE164 ?? state.start.phone], [w.role, role], [w.specialty, v.specialtyText.trim()],
-    [w.place, v.city && placeOf(v)], [w.doctors, q.doctors.options[v.doctors]], [w.departments, parts]]
-  return `${config.whatsapp}?text=${encodeURIComponent([w.hello, '', ...lines.filter(([, said]) => said).map(([k, said]) => `${k}: ${said}`)].join('\n'))}`
+  const w = config.words.order
+  const lines = [[w.name, state.start.name.trim()], [w.phone, phoneE164 ?? state.start.phone], ...answersSaid(state.values)]
+  return `${config.whatsapp}?text=${encodeURIComponent([w.hello, '', ...lines.map(([k, said]) => `${k}: ${said}`)].join('\n'))}`
 }
 /** Pressed: the answers checked, saved with us at the same time as WhatsApp opens. False: something is missing.
     It answers at once, so the browser lets the link open WhatsApp */
@@ -307,7 +316,7 @@ export function submitOrder() {
   set({ ordered: true, orderKept: null, screen: 'ordered' })
   savePath()
   track('order_sent')
-  void saver.now({ state: 'sent' }).then((ok) => set({ orderKept: ok }))
+  void saver.now().then((ok) => set({ orderKept: ok }))
   return true
 }
 /** After the order: a test clinic from the same answers */
@@ -365,6 +374,7 @@ function demoRequest(v) {
       },
     },
     language: config.lang,
+    visit: state.id,
   }
 }
 
@@ -387,7 +397,8 @@ export async function build() {
   if (!phoneE164) { await loadPhone(); phoneE164 = phoneOf(state.start.phone) }
   set({ screen: 'building', summary: summaryOf(v), marks: ['now', 'next', 'next'], refusal: null })
   track('form_submitted')
-  await Promise.all([saver.now({ state: 'sent' }), wait(500)])
+  sent = true
+  await Promise.all([saver.now(), wait(500)])
   set({ marks: ['done', 'now', 'next'] })
   let answer
   try {
@@ -401,7 +412,6 @@ export async function build() {
   }
   if (answer.status === 201 && answer.json?.handOver) {
     set({ marks: ['done', 'done', 'now'] })
-    await saver.now({ state: 'demo-made', demo: { made: String(answer.json.clinic?.id ?? '') } })
     write(START_KEY, null)
     write(PATH_KEY, null)
     track('demo_opened')
@@ -413,7 +423,6 @@ export async function build() {
     return
   }
   const kind = answer.json?.refused?.kind ?? (answer.status === 0 ? 'unreachable' : 'failed')
-  await saver.now({ state: 'demo-refused', demo: { refused: kind } })
   track('demo_refused', { kind })
   // "Saved with us" only when the server really has the number
   set({ screen: 'refused', refusal: { kind, kept: saver.hasStored, details: answer.json?.refused ?? {} } })

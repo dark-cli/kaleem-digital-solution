@@ -25,3 +25,9 @@
 
 /admin/*
   X-Robots-Tag: noindex
+
+# A visit's recording is played on demo.kaleem.dev with this site's own fonts and pictures
+/_astro/*
+  Access-Control-Allow-Origin: *
+/bear-demo/*
+  Access-Control-Allow-Origin: *
