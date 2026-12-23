@@ -41,7 +41,7 @@
     "optimize:images": "node scripts/optimize-images.mjs",
     "cf-typegen": "wrangler types",
     "check": "npm run prebuild && astro build && tsc && wrangler deploy --dry-run",
-    "deploy": "wrangler deploy",
+    "deploy": "bash scripts/publish.sh",
     "predev": "node scripts/optimize-images.mjs",
     "dev": "astro dev --host",
     "preview": "astro build && wrangler dev",
