@@ -114,13 +114,14 @@ function program(gl, vertex, fragment) {
   return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null
 }
 
-/** Bring one <img data-bear-pose> to life; the picture stays as it is when it can't be done. */
+/** Bring one <img data-bear-pose> to life; the picture stays as it is when it can't be done. Returns what ends it. */
 async function bring(img) {
   const rig = POSES[img.dataset.bearPose]
   img.loading = 'eager'
   const faces = new Image()
   faces.src = `/bear-demo/fullbody/faces-${img.dataset.bearPose}.webp`
   await Promise.all([img.decode(), faces.decode()])
+  if (!img.isConnected) return
   const canvas = document.createElement('canvas')
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true })
   const made = gl && program(gl, VERTEX_HEAD + rig.vertex + VERTEX_FOOT, FRAGMENT)
@@ -164,22 +165,24 @@ async function bring(img) {
   canvas.setAttribute('aria-hidden', 'true')
   canvas.style.cssText = `inset-inline-start:${-PAD.x * 100}%;top:${-PAD.top * 100}%;width:${(1 + 2 * PAD.x) * 100}%;height:${(1 + PAD.top + PAD.bottom) * 100}%`
   img.parentElement.append(canvas)
-  new ResizeObserver(() => {
+  const sized = new ResizeObserver(() => {
     const sharp = Math.min(devicePixelRatio || 1, 2)
     canvas.width = Math.round(canvas.clientWidth * sharp); canvas.height = Math.round(canvas.clientHeight * sharp)
     gl.viewport(0, 0, canvas.width, canvas.height)
-  }).observe(canvas)
+  })
+  sized.observe(canvas)
 
   // where the mouse is from his eyes (-1 … 1), or null; his eyes and head go there on the half-body bear's springs
   let mouse = null
   const lookX = new Anim(0), lookY = new Anim(0), turn = new Anim(0)
+  const over = new AbortController()
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return
     const box = img.getBoundingClientRect(), k = box.width / rig.size[0], mid = (n) => (rig.eyes[0][n] + rig.eyes[1][n]) / 2
     const near = (v) => Math.min(1, Math.max(-1, v))
     mouse = [near((e.clientX - box.left - mid(0) * k) / 360), near((e.clientY - box.top - mid(1) * k) / 300)]
-  }, { passive: true })
-  document.documentElement.addEventListener('pointerleave', () => { mouse = null })
+  }, { passive: true, signal: over.signal })
+  document.documentElement.addEventListener('pointerleave', () => { mouse = null }, { signal: over.signal })
 
   let clock = 0, last = 0, frame = 0, tap = -9
   const draw = (now) => {
@@ -205,9 +208,20 @@ async function bring(img) {
   seen.observe(canvas)
   canvas.addEventListener('pointerdown', () => { if (clock - tap > 1.2) tap = clock })
   canvas.addEventListener('webglcontextlost', () => { stop(); seen.disconnect(); canvas.remove(); img.style.opacity = '' })
+  return () => { stop(); seen.disconnect(); sized.disconnect(); over.abort(); canvas.remove(); gl.getExtension('WEBGL_lose_context')?.loseContext() }
 }
 
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** One bear that comes and goes (the questions' window): returns what ends him */
+export function bringOne(img) {
+  let gone = false, end = null
+  if (!still()) bring(img).then((e) => { if (gone) e?.(); else end = e }).catch(() => {})
+  return () => { gone = true; end?.() }
+}
+
+/** The page's own */
 export function bringAlive() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (still()) return
   for (const img of document.querySelectorAll('img[data-bear-pose]')) bring(img).catch(() => {})
 }

@@ -559,7 +559,8 @@ const X = isAr ? {
 /* ─── The selling copy: hero, outcomes, what it is built on, where to see it, questions ───
    Every claim here is something the product does today (clinic_MIP vault:
    5-core/offline.md, 3-design, the import command) or a term of the plans above. */
-const DEMO_URL = "https://clinic.kaleem.dev/";
+// The questions' window of The Bear's landing page, open: his own test clinic (the owner, 2026-12-23)
+const DEMO_URL = `${isAr ? "" : "/en"}/bear-demo/?src=medical-bear#build`;
 const HELP_URL = isAr ? "https://help.kaleem.dev/" : "https://help.kaleem.dev/en/";
 const VIDEOS_URL = isAr ? "https://help.kaleem.dev/videos/" : "https://help.kaleem.dev/en/videos/";
 // The clinic-owner film: its files are served by the help site (Cloudflare's 25 MB file limit keeps them out of here)
@@ -579,7 +580,7 @@ const TRUST_ICONS = [
 const S = isAr ? {
   lead:  "النظام الذي تعمل عليه العيادة كلها: كل مريض متابَع، وكل دينار محسوب، وكل قسم على شاشة واحدة.",
   sub:   "الاستقبال والأطباء والمختبر والصيدلية والحسابات في نظام واحد، بالعربية والإنجليزية. ويستمر في العمل حين ينقطع الإنترنت.",
-  demo:  "شاهد النسخة التجريبية",
+  demo:  "إنشاء عيادتي التجريبية",
   talk:  "اطلب استشارة",
   assure: ["عربي وإنجليزي", "يعمل عند انقطاع الإنترنت", "على السحابة أو على خادم داخل العيادة"],
   whyEyebrow: "لماذا تنتقل العيادات إليه",
@@ -620,7 +621,7 @@ const S = isAr ? {
   seeHead:    "لا تكتفِ بكلامنا.",
   seeText:    "افتح النظام الحقيقي وفيه عيادة تجريبية، أو اقرأ كيف تعمل كل صفحة، أو شاهده وهو يُستخدم.",
   see: [
-    { tone: "bg-butter", t: "النسخة التجريبية", d: "عيادة تجريبية كاملة بمرضى يومها وطلباتها وأموالها. افتحها وجرّب كل صفحة.", cta: "افتح النسخة التجريبية", href: DEMO_URL, host: "clinic.kaleem.dev" },
+    { tone: "bg-butter", t: "عيادتك التجريبية", d: "أجب عن بضعة أسئلة، ونجهّز لك عيادة تجريبية تشبه عيادتك. فيها يوم عمل تجريبي بمراجعين وطلبات ودفعات، لتجرّب كل صفحة في النظام.", cta: "إنشاء عيادتي التجريبية", href: DEMO_URL, host: "demo.kaleem.dev", here: true },
     { tone: "bg-mint",   t: "الدليل",        d: "دروس خطوة بخطوة لكل دور في العيادة، بالعربية والإنجليزية.", cta: "اقرأ الدليل", href: HELP_URL, host: "help.kaleem.dev" },
     { tone: "bg-lilac",  t: "الدروس المصوّرة", d: "شروح مصوّرة بالصوت لمهام العمل اليومي.", cta: "شاهد الدروس", href: VIDEOS_URL, host: "help.kaleem.dev" },
   ],
@@ -635,11 +636,11 @@ const S = isAr ? {
     { q: "كيف نبدأ؟", a: "اطلب استشارة. ندرس معك حجم عيادتك وأقسامها، ثم يعدّ فريقنا خدماتك وأسعارك وحسابات موظفيك وسجلاتك." },
   ],
   endHead: "ضع عيادتك على نظام بُني لها.",
-  endText: "افتح النسخة التجريبية وتجوّل في عيادة تجريبية كاملة. وحين تكون جاهزاً، نُعدّ نظام عيادتك معك.",
+  endText: "أنشئ عيادتك التجريبية وجرّب النظام مع فريقك. وحين تكون جاهزاً، نضبط معك النظام لعيادتك الفعلية.",
 } : {
   lead:  "The system a clinic runs on: every patient followed, every dinar counted, every department on one screen.",
   sub:   "Reception, doctors, the lab, the pharmacy and the accounts work in one system, in Arabic and English. It keeps working when the internet drops.",
-  demo:  "See the live demo",
+  demo:  "Build my test clinic",
   talk:  "Request a consultation",
   assure: ["Arabic and English", "Keeps working offline", "Cloud or in-clinic server"],
   whyEyebrow: "Why clinics move to it",
@@ -680,7 +681,7 @@ const S = isAr ? {
   seeHead:    "Don't take our word for it.",
   seeText:    "Open the real system with a sample clinic inside, read how every page works, or watch it being used.",
   see: [
-    { tone: "bg-butter", t: "Live demo",       d: "A full sample clinic with a day's patients, orders and money. Open it and try every page.", cta: "Open the live demo", href: DEMO_URL, host: "clinic.kaleem.dev" },
+    { tone: "bg-butter", t: "Your test clinic", d: "Answer a few questions and we build a test clinic like yours, with a day's patients, orders and money. Try every page.", cta: "Build my test clinic", href: DEMO_URL, host: "demo.kaleem.dev", here: true },
     { tone: "bg-mint",   t: "Documentation",   d: "Step-by-step lessons for each role in the clinic, in Arabic and English.", cta: "Read the guide", href: HELP_URL, host: "help.kaleem.dev" },
     { tone: "bg-lilac",  t: "Video tutorials", d: "Narrated walkthroughs of everyday tasks.", cta: "Watch the videos", href: VIDEOS_URL, host: "help.kaleem.dev" },
   ],
@@ -695,7 +696,7 @@ const S = isAr ? {
     { q: "How do we start?", a: "Request a consultation. We look at your clinic's size and departments with you, then our team sets up your services, prices, staff accounts and records." },
   ],
   endHead: "Put your clinic on a system built for it.",
-  endText: "Open the live demo and walk through a full sample clinic. When you're ready, we set yours up with you.",
+  endText: "Build your test clinic and try the system with your team. When you're ready, we set yours up with you.",
 };
 // The page as screens: each one a stop on the side menu.
 const STOPS: { id: string; en: string; ar: string }[] = [
@@ -714,7 +715,7 @@ const STOPS_LABEL = isAr ? "أقسام الصفحة" : "Page sections";
 <BaseLayout title={T.title} description={T.description} footerCta={{
   headline: S.endHead,
   text: S.endText,
-  primary: { label: S.demo, href: DEMO_URL, external: true },
+  primary: { label: S.demo, href: DEMO_URL },
   secondary: { label: S.talk, href: L("/contact/") },
 }}>
 
@@ -727,7 +728,7 @@ const STOPS_LABEL = isAr ? "أقسام الصفحة" : "Page sections";
         <p class="mb-lead">{S.lead}</p>
         <p class="mb-sub">{S.sub}</p>
         <div class="mb-actions">
-          <a class="skb skb-butter" href={DEMO_URL} target="_blank" rel="noopener">{S.demo}<span class="ext" aria-hidden="true">↗</span></a>
+          <a class="skb skb-butter" href={DEMO_URL}>{S.demo}</a>
           <a class="fbtn fbtn-paper" href={L("/contact/")}>{S.talk}</a>
         </div>
         <ul class="mb-assure">{S.assure.map((a) => <li>{a}</li>)}</ul>
@@ -909,8 +910,8 @@ const STOPS_LABEL = isAr ? "أقسام الصفحة" : "Page sections";
       <p class="sec-text">{S.seeText}</p>
       <div class="see-grid">
         {S.see.map((c) => (
-          <a class="see" href={c.href} target="_blank" rel="noopener">
-            <span class={`see-head ${c.tone}`}><span class="see-host" dir="ltr">{c.host}</span><span class="see-arrow" aria-hidden="true">↗</span></span>
+          <a class="see" href={c.href} target={"here" in c ? undefined : "_blank"} rel={"here" in c ? undefined : "noopener"}>
+            <span class={`see-head ${c.tone}`}><span class="see-host" dir="ltr">{c.host}</span>{!("here" in c) && <span class="see-arrow" aria-hidden="true">↗</span>}</span>
             <span class="see-body">
               <b>{c.t}</b>
               <span>{c.d}</span>

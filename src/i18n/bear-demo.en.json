@@ -129,8 +129,8 @@
       },
       "specialty": {
         "t": "What is the clinic's specialty?",
-        "why": "So your test clinic has the visits and patients of your kind of clinic",
-        "search": "Search for your specialty",
+        "why": "So your test clinic has the visits and patients a clinic like this sees",
+        "search": "Search for the clinic's specialty",
         "typed": "This one isn't in the list, so we'll use it as you wrote it"
       },
       "city": {
@@ -143,9 +143,9 @@
       },
       "doctors": {
         "t": "How many doctors work in the clinic?",
-        "why": "Each doctor gets a queue in your test clinic, as busy as yours",
+        "why": "Each doctor gets a queue in your test clinic, as busy as a day in your clinic",
         "options": {
-          "1": "Just me",
+          "1": "1 doctor",
           "2": "2 doctors",
           "3-5": "3 to 5",
           "6-10": "6 to 10",
@@ -187,7 +187,7 @@
       "phone": "That phone number doesn't look right",
       "phoneRequired": "Write your phone number so our team can reach you",
       "staff": "Write a number from 0 to 99",
-      "specialty": "Search for your specialty, or write it, to go on",
+      "specialty": "Search for the clinic's specialty, or write it, to go on",
       "city": "Choose where the clinic is on the map to go on"
     }
   },

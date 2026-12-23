@@ -180,6 +180,8 @@ html:not([data-scenes]) .sizes-list { display: grid; gap: 3rem; }
 
 /* ── The hero's bear, full body. He stands: a soft shadow in the brochure's navy under his feet. ── */
 .bear-alive { position: absolute; max-width: none; cursor: pointer; }
+/* The window's bear, taking notes: down to his waist, cut straight at the card he stands behind, his ears free above */
+.bear-writes { inline-size: 11rem; block-size: 12.25rem; margin-block-start: 0.75rem; clip-path: inset(-3rem -3rem 0 -3rem); }
 .bear-stands::after { content: ''; position: absolute; inset-inline: 12%; inset-block-end: -0.375rem; block-size: 0.875rem; z-index: -1;
   border-radius: 50%; background: var(--color-brochure-ink); opacity: 0.55; filter: blur(6px); }
 

@@ -351,6 +351,24 @@ function Choices({ name, value, onPick, options, error, dir, icons = null, two =
   )
 }
 
+// He takes notes while he waits: the full-body bear alive (full-bear.js: he writes, looks up, blinks, follows the mouse,
+// laughs when clicked), standing behind the card under him as behind a desk
+function BearWrites() {
+  const img = useRef(null)
+  useEffect(() => {
+    let end = null, gone = false
+    void import('./full-bear.js').then((m) => { if (!gone) end = m.bringOne(img.current) }).catch(() => {})
+    return () => { gone = true; end?.() }
+  }, [])
+  return (
+    <div className="bear-writes justify-self-center" aria-hidden="true">
+      <div className="relative">
+        <img ref={img} data-bear-pose="clipboard" src="/bear-demo/fullbody/bear-clipboard-900.webp" width="420" height="900" alt="" className="h-auto w-full max-w-none" />
+      </div>
+    </div>
+  )
+}
+
 // Building: the three steps as they truly are (saved, the server making the clinic, opening it). The server's part
 // takes a while (about 14 s with no history), so its row counts the seconds and, past 8 s, says why it is still going.
 function Building({ words, s }) {
@@ -365,9 +383,8 @@ function Building({ words, s }) {
   }, [making])
   return (
     <div className="q-in grid justify-items-center gap-6 text-center" aria-live="polite">
-      <img src="/bear-demo/bear-s1-clip-pen1-200.webp" srcSet="/bear-demo/bear-s1-clip-pen1-200.webp 200w, /bear-demo/bear-s1-clip-pen1-320.webp 320w"
-        sizes="144px" width="200" height="218" alt="" className="w-36" />
-      <ol className="grid w-full divide-y divide-border/70 rounded-xl border border-border/70 bg-card text-start">
+      <BearWrites />
+      <ol className="relative -mt-6 grid w-full divide-y divide-border/70 rounded-xl border border-border/70 bg-card text-start">
         {b.steps.map((step, i) => (
           <li key={step} className={cn('flex min-h-14 items-center gap-3 px-4 py-3 text-muted-foreground',
             s.marks[i] === 'now' && 'font-medium text-foreground', s.marks[i] === 'done' && 'text-foreground')}>
@@ -391,9 +408,8 @@ function Ordered({ words, s }) {
   const o = words.order
   return (
     <div className="q-in grid gap-4" aria-live="polite">
-      <img src="/bear-demo/bear-s1-clip-pen1-200.webp" srcSet="/bear-demo/bear-s1-clip-pen1-200.webp 200w, /bear-demo/bear-s1-clip-pen1-320.webp 320w"
-        sizes="144px" width="200" height="218" alt="" className="w-36 justify-self-center" />
-      {s.orderKept !== null && <p className="t-body flex items-start gap-3 rounded-xl border border-border/70 bg-card p-4">
+      <BearWrites />
+      {s.orderKept !== null && <p className="t-body relative -mt-4 flex items-start gap-3 rounded-xl border border-border/70 bg-card p-4">
         {s.orderKept && <CircleCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />}<span>{s.orderKept ? o.saved : o.notSaved}</span>
       </p>}
       <div className="grid gap-2">
