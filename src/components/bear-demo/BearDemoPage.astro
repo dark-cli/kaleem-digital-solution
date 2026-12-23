@@ -90,7 +90,15 @@ const onDeep = 'text-brochure-on hover:bg-brochure-on/10 hover:text-brochure-on'
   <meta property="og:type" content="website" />
   <meta property="og:title" content={t.meta.title} />
   <meta property="og:description" content={t.meta.description} />
-  <meta property="og:image" content={new URL(`/bear/img/og-${lang}.png`, site).href} />
+  <meta property="og:url" content={new URL(paths[lang], site).href} />
+  <meta property="og:site_name" content={t.brand} />
+  <!-- the picture a shared link shows (scripts/link-previews.py) -->
+  <meta property="og:image" content={new URL(`/bear-demo/og-${lang}.jpg`, site).href} />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={t.hero.imgAlt} />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta property="og:locale" content={lang === 'ar' ? 'ar_IQ' : 'en_US'} />
 </head>
 <body class="bg-card font-sans text-base antialiased">
