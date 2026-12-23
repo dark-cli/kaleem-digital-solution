@@ -17,13 +17,12 @@
 import '../../styles/bear-demo.css';
 import arabicFont from '@/fonts/google-sans-arabic-wght-normal.woff2?url';
 import latinFont from '@/fonts/google-sans-latin-wght-normal.woff2?url';
-import { ArrowRight, ArrowDown, MessageCircle, Phone, Check, Stethoscope, ConciergeBell, FlaskConical, Calculator } from 'lucide-react';
+import { ArrowRight, ArrowDown, ArrowUp, MessageCircle, Phone, Check } from 'lucide-react';
 import { buttonVariants } from '@/ui/button';
 import ar from '../../i18n/bear-demo.ar.json';
 import en from '../../i18n/bear-demo.en.json';
 import Path from './Path.jsx';
-import BearFigure from './BearFigure.astro';
-import { BookingIllustration, GrowthScene } from './illustrations.jsx';
+import { BookingIllustration, CalmIllustration, GrowthScene } from './illustrations.jsx';
 
 interface Props { lang: 'ar' | 'en' }
 const { lang } = Astro.props;
@@ -44,13 +43,14 @@ const kaleemHome = lang === 'ar' ? '/ar/' : '/en/';
 const year = new Date().getFullYear();
 
 const config = { demoUrl, lang, whatsapp };
-const words = { start: t.start, form: t.form, building: t.building, refused: t.refused, cities: t.cities };
+const words = { cta: t.cta, start: t.start, form: t.form, building: t.building, refused: t.refused, order: t.order, cities: t.cities };
 const font = lang === 'ar' ? arabicFont : latinFont;
 const toStart = 't-body h-12 pointer-coarse:h-12 px-6 font-medium';
 // The page's one column: every band's content starts and ends on the same two lines
 const column = 'mx-auto w-full max-w-6xl px-5 md:px-8';
 // A band's breathing room, the same for every band
 const band = 'py-20 md:py-32';
+const reach = 't-body h-11 px-3 !border-brochure-on/30 !bg-transparent !text-brochure-on shadow-none hover:!bg-brochure-on/10';
 // The page's signature: the queue number of a queue row (QueueDrawing's), for every step number on the page; the one
 // in progress is filled, as the queue's own row
 const queueNo = 'grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold tabular-nums';
@@ -62,9 +62,6 @@ const noPay = 't-small flex items-center gap-2';
 const onDeep = 'text-brochure-on hover:bg-brochure-on/10 hover:text-brochure-on';
 // A section's own call (the owner, 2026-12-22): each section makes one claim and ends with the reason to test that
 // claim in the test clinic, its line and its link; every link opens the same window
-const tryLink = 't-body h-auto !px-0 font-medium whitespace-normal text-start';
-// A calmer day: one patient (queue number 7) through four stations, as the map builder's station cards
-const stationIcons = [ConciergeBell, Stethoscope, FlaskConical, Calculator];
 ---
 <!doctype html>
 <html lang={lang} dir={dir}>
@@ -84,18 +81,11 @@ const stationIcons = [ConciergeBell, Stethoscope, FlaskConical, Calculator];
   <!-- the hero's mountain: early, so it is there with the headline (the headline stays the largest paint) -->
   <link rel="preload" as="image" href="/bear-demo/mountain-800.webp" type="image/webp" media="(max-width: 47.99rem)" fetchpriority="high" />
   <link rel="preload" as="image" href="/bear-demo/mountain-1600.webp" type="image/webp" media="(min-width: 48rem)" fetchpriority="high" />
-  <!-- A variant to compare (the owner, 2026-12-22): ?bear=full shows the bear full body (the hero's old pose, arms crossed, on the
-       mountain, the clipboard pose at the last call) in place of the animated half-body one, which stays the default.
-       Only the hero's pose is preloaded, and only in the variant. -->
+  <!-- the hero's bear, full body (the owner's pick, 2026-12-23) -->
+  <link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="/bear-demo/fullbody/bear-own-900.webp 417w, /bear-demo/fullbody/bear-own-1800.webp 834w" imagesizes="(max-width: 48rem) 230px, 241px" />
   <script is:inline>
-    if (new URLSearchParams(location.search).get('bear') === 'full') {
-      document.documentElement.dataset.bear = 'full';
-      var l = document.createElement('link');
-      l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp'; l.fetchPriority = 'high';
-      l.imageSrcset = '/bear-demo/fullbody/bear-own-900.webp 417w, /bear-demo/fullbody/bear-own-1800.webp 834w';
-      l.imageSizes = '(max-width: 48rem) 130px, 241px';
-      document.head.appendChild(l);
-    }
+    // The page follows the scroll (scenes.js) unless the person asked for less motion: then it is the still page
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.scenes = '';
   </script>
   <meta property="og:type" content="website" />
   <meta property="og:title" content={t.meta.title} />
@@ -112,7 +102,7 @@ const stationIcons = [ConciergeBell, Stethoscope, FlaskConical, Calculator];
       <a href="#main" class="t-h3 text-brochure-on no-underline" aria-label={t.nav.home}>{t.brand}</a>
       <nav class="flex items-center gap-1" aria-label={t.brand}>
         <a href={paths[other]} hreflang={other} lang={other} aria-label={t.nav.switchLabel} data-slot="button" class={buttonVariants({ variant: "ghost", size: 'default', className: onDeep })}>{t.nav.switch}</a>
-        <a href={whatsapp} data-contact="whatsapp" data-where="top" aria-label={t.nav.whatsapp} data-slot="button" class={buttonVariants({ variant: "outline", size: 'default', className: `border-brochure-on/40 bg-transparent shadow-none ${onDeep}` })}><MessageCircle /><span class="max-sm:hidden">{t.nav.whatsapp}</span></a>
+        <a href="#build" data-to-start="order" data-where="top" data-slot="button" class={buttonVariants({ variant: "outline", size: 'default', className: `border-brochure-on/40 bg-transparent shadow-none ${onDeep}` })}><span>{t.order.button}</span></a>
       </nav>
     </div>
   </header>
@@ -124,19 +114,20 @@ const stationIcons = [ConciergeBell, Stethoscope, FlaskConical, Calculator];
          booking band's deep blue, so the two read as one night. -->
     <section class="brochure-world hero-scene overflow-hidden" aria-labelledby="hero-h">
       <div class="hero-scrim" aria-hidden="true"></div>
-      <div class={`${column} grid items-center gap-10 pt-24 pb-6 md:min-h-[min(100svh,52rem)] md:grid-cols-[1.25fr_1fr] md:gap-16 md:pt-28 md:pb-24`}>
-        <div class="grid gap-4 md:gap-6">
+      <div class={`${column} grid items-center gap-4 pt-24 pb-10 md:min-h-[min(100svh,52rem)] md:grid-cols-[1.25fr_1fr] md:gap-16 md:pt-28 md:pb-24`}>
+        {/* On a phone one column: the words, then the bear behind the button as behind a desk (the owner, 2026-12-23: his
+            place under it was not clear), so these parts and the bear are ordered together (bear-demo.css) */}
+        <div class="contents md:grid md:gap-6">
           <h1 id="hero-h" class="t-h1 text-brochure-on">{t.hero.h1}</h1>
           <p class="t-sub max-w-xl text-brochure-on-muted">{t.hero.sub}</p>
-          <div class="mt-2 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-4">
-            <a href="#build" data-to-start data-where="hero" data-slot="button" class={buttonVariants({ size: 'lg', className: `${toStartDeep} w-full sm:w-fit` })}><span>{t.cta}</span><ArrowRight className="rtl:rotate-180" /></a>
-            <p class={`${noPay} w-full justify-center text-brochure-on-muted sm:w-auto`}><Check className="size-4 text-brochure-sky" />{t.start.noPay}</p>
+          <div class="hero-desk flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-4">
+            <a href="#build" data-to-start data-where="hero" data-slot="button" class={buttonVariants({ size: 'lg', className: `${toStartDeep} w-full md:w-fit` })}><span>{t.cta}</span><ArrowRight className="rtl:rotate-180" /></a>
+            <p class={`${noPay} w-full justify-center text-brochure-on-muted md:w-auto`}><Check className="size-4 text-brochure-sky" />{t.start.noPay}</p>
           </div>
         </div>
-        <BearFigure alt={t.hero.imgAlt} class="bear-half w-[14rem] justify-self-center md:w-[26rem] md:justify-self-end" />
-        <div class="bear-full bear-stands justify-self-center md:-mb-16 md:self-end md:justify-self-end">
+        <div class="bear-stands relative justify-self-center md:-mb-16 md:self-end md:justify-self-end">
           <img data-bear-pose="own" src="/bear-demo/fullbody/bear-own-900.webp" srcset="/bear-demo/fullbody/bear-own-900.webp 417w, /bear-demo/fullbody/bear-own-1800.webp 834w"
-            sizes="(max-width: 48rem) 130px, 241px" width="417" height="900" alt={t.hero.imgAlt} loading="lazy" class="h-[17.5rem] w-auto max-w-none md:h-[32.5rem]" />
+            sizes="(max-width: 48rem) 230px, 241px" width="417" height="900" alt={t.hero.imgAlt} class="w-auto max-w-none md:h-[32.5rem]" />
         </div>
       </div>
     </section>
@@ -145,13 +136,14 @@ const stationIcons = [ConciergeBell, Stethoscope, FlaskConical, Calculator];
          ruled lines (they add to the title, never repeat it), then the section's own call; beside them the drawing:
          the patient's phone, the booking on its way, the new row in the clinic's queue. -->
     <section id="booking" class={`brochure-world ${band} pt-8 md:pt-16`} aria-labelledby="booking-h">
-      <div class={`${column} grid items-center gap-12 md:grid-cols-[1fr_1fr] md:gap-20`}>
-        <div class="grid justify-items-start gap-8 md:gap-10">
-          <div class="grid gap-3 md:gap-4">
+      <div class="scene-track" data-scene="booking">
+        <div class={`${column} scene-pin`}>
+          <div class="scene-head grid gap-3 md:gap-4">
             <h2 id="booking-h" class="t-h2">{t.booking.h}</h2>
             <p class="t-sub text-brochure-on-muted">{t.booking.body}</p>
           </div>
-          <ul class="grid w-full">
+          <div class="scene-draw"><BookingIllustration rtl={dir === 'rtl'} labels={t.booking.labels} /></div>
+          <ul class="scene-points">
             {t.booking.points.map((s) => (
               <li class="grid gap-1 border-t border-brochure-on/15 py-4 md:py-5">
                 <b class="t-h3">{s.t}</b>
@@ -160,49 +152,28 @@ const stationIcons = [ConciergeBell, Stethoscope, FlaskConical, Calculator];
             ))}
           </ul>
         </div>
-        <div class="grid justify-items-center gap-10 md:justify-items-end">
-          <BookingIllustration rtl={dir === 'rtl'} labels={t.booking.labels} />
-        </div>
-        <div class="grid justify-items-start gap-3 border-t border-brochure-on/15 pt-6 md:col-span-2 md:grid-cols-[1fr_auto] md:items-center md:gap-12 md:pt-8">
-          <p class="t-body max-w-2xl text-brochure-on-muted">{t.booking.try.line}</p>
-          <a href="#build" data-to-start data-where="booking" data-slot="button" class={buttonVariants({ variant: 'link', className: `${tryLink} !text-brochure-on` })}><span>{t.booking.try.link}</span><ArrowRight className="rtl:rotate-180" /></a>
-        </div>
+      </div>
       </div>
     </section>
 
-    <!-- 3 · A calmer clinic: snow. One patient's visit as a flow on its ice panel: queue number 7 at reception, the
-         doctor, the lab (its result back to the doctor: the line at the side), accounts; each a station card as the
-         app's map builder draws one. The words beside it, ending with the section's own call. -->
+    <!-- 3 · A calmer clinic: snow. The day's loose papers and tangled line become one file on one quiet line, going by
+         itself through the clinic (CalmIllustration); three points say what that spares the team. -->
     <section id="calm" class={`${band}`} aria-labelledby="calm-h">
-      <div class={`${column} grid items-center gap-10 md:grid-cols-[1fr_1fr] md:gap-20`}>
-        <div class="grid justify-items-start gap-4 md:order-last md:gap-6">
-          <h2 id="calm-h" class="t-h2">{t.calm.h}</h2>
-          <p class="t-sub text-muted-foreground">{t.calm.body}</p>
-          <div class="mt-2 grid justify-items-start gap-3 border-t pt-6">
-            <p class="t-body text-foreground">{t.calm.try.line}</p>
-            <a href="#build" data-to-start data-where="calm" data-slot="button" class={buttonVariants({ variant: 'link', className: tryLink })}><span>{t.calm.try.link}</span><ArrowRight className="rtl:rotate-180" /></a>
+      <div class="scene-track" data-scene="calm">
+        <div class={`${column} scene-pin scene-two`}>
+          <div class="scene-head grid gap-3 md:gap-4">
+            <h2 id="calm-h" class="t-h2">{t.calm.h}</h2>
+            <p class="t-sub text-muted-foreground">{t.calm.body}</p>
           </div>
-        </div>
-        <div class="rounded-3xl bg-brochure-ice px-4 py-8 md:px-12 md:py-12" aria-hidden="true">
-          <ol class="flow relative mx-auto grid max-w-sm pe-9">
-            {t.calm.stations.map((s, i) => {
-              const Icon = stationIcons[i];
-              return (
-                <li class="grid">
-                  {i > 0 && <span class="grid h-9 w-10 place-items-center ms-4 text-primary"><ArrowDown className="size-5" strokeWidth={2} /></span>}
-                  <div class="drawing-rest flex h-16 items-center gap-3 rounded-xl border-t-4 border-primary bg-card px-4">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-brochure-ice text-brochure-navy"><Icon className="size-5" strokeWidth={1.75} /></span>
-                    <span class="grid flex-1">
-                      <b class="t-body font-medium leading-tight">{s.name}</b>
-                      <span class="t-small text-muted-foreground">{s.tag}</span>
-                    </span>
-                    <span class={`${queueNo} ${i === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>7</span>
-                  </div>
-                </li>
-              );
-            })}
-            <li class="flow-back" role="presentation"><ArrowRight className="size-5 ltr:rotate-180" strokeWidth={2} /></li>
-          </ol>
+          <div class="scene-draw calm-panel"><CalmIllustration rtl={dir === 'rtl'} labels={t.calm.stations} /></div>
+          <ul class="scene-points">
+            {t.calm.points.map((s) => (
+              <li class="grid gap-1 border-t py-4 md:py-5">
+                <b class="t-h3">{s.t}</b>
+                <span class="t-body text-muted-foreground">{s.d}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
@@ -210,79 +181,83 @@ const stationIcons = [ConciergeBell, Stethoscope, FlaskConical, Calculator];
     <!-- 4 · It grows with you (the owner's one message here): ice, the full width. The title, its subtitle, then one
          clinic at three moments, each drawing adding blocks to the one before. The action: build yours. -->
     <section id="sizes" class={`bg-brochure-ice ${band}`} aria-labelledby="sizes-h">
-      <div class={`${column} grid gap-12 md:gap-16`}>
-        <div class="grid gap-3 md:gap-4">
-          <h2 id="sizes-h" class="t-h2">{t.sizes.h}</h2>
-          <p class="t-sub max-w-3xl text-muted-foreground">{t.sizes.sub}</p>
+      {/* Following the scroll, one clinic grows through the three sizes; still, the three stand side by side */}
+      <div class="scene-track" data-scene="sizes">
+        <div class={`${column} scene-pin scene-sizes`}>
+          <div class="scene-head grid gap-3 md:gap-4">
+            <h2 id="sizes-h" class="t-h2">{t.sizes.h}</h2>
+            <p class="t-sub max-w-3xl text-muted-foreground">{t.sizes.sub}</p>
+          </div>
+          <div class="scene-draw scene-only"><GrowthScene size="big" staged rtl={dir === 'rtl'} /></div>
+          <ol class="scene-points sizes-list">
+            {t.sizes.tabs.map((s) => (
+              <li class="grid content-start gap-2">
+                <div class="still-only mb-4 flex items-end md:mb-6 md:aspect-[340/299]"><GrowthScene size={s.key} rtl={dir === 'rtl'} /></div>
+                <h3 class="t-h3">{s.t}</h3>
+                <p class="t-body text-muted-foreground">{s.d}</p>
+              </li>
+            ))}
+          </ol>
         </div>
-        <ol class="grid gap-12 md:grid-cols-3 md:gap-10">
-          {t.sizes.tabs.map((s, i) => (
-            <li class={`grid content-start gap-2 grow-${i + 1}`}>
-              <div class="mb-4 flex items-end md:mb-6 md:aspect-[340/299]"><GrowthScene size={s.key} rtl={dir === 'rtl'} /></div>
-              <h3 class="t-h3">{s.t}</h3>
-              <p class="t-body text-muted-foreground">{s.d}</p>
-            </li>
-          ))}
-        </ol>
-        <div class="grid justify-items-start gap-4 border-t border-foreground/15 pt-6 md:grid-cols-[1fr_auto] md:items-center md:gap-12 md:pt-8">
-          <p class="t-body max-w-2xl text-foreground">{t.sizes.try.line}</p>
-          <a href="#build" data-to-start data-where="sizes" data-slot="button" class={buttonVariants({ size: 'lg', className: `${toStart} w-full sm:w-fit` })}><span>{t.sizes.try.link}</span><ArrowRight className="rtl:rotate-180" /></a>
-        </div>
+      </div>
       </div>
     </section>
 
     <!-- 5 · Last call: night again; a short heading, its line and the one button, centred. (The proof section waits until the owner names a clinic: its words are kept under _parked_proof.) -->
-    <section id="last" class={`brochure-world brochure-pattern relative ${band}`} aria-labelledby="last-h">
-      <div class={`${column} grid justify-items-center gap-4 text-center md:gap-6`}>
-        <h2 id="last-h" class="t-h2">{t.last.h}</h2>
-        <p class="t-sub max-w-xl text-brochure-on-muted">{t.last.body}</p>
-        <a href="#build" data-to-start data-where="last" data-slot="button" class={buttonVariants({ size: 'lg', className: `${toStartDeep} mt-4 w-full sm:w-fit` })}><span>{t.cta}</span><ArrowRight className="rtl:rotate-180" /></a>
-        <p class={`${noPay} text-brochure-on-muted`}><Check className="size-4 text-brochure-sky" />{t.start.noPay}</p>
-        <!-- the variant's second bear: the clipboard pose, ready for the answers, standing on the footer's line -->
-        <div class="bear-full bear-stands bear-last" aria-hidden="true">
-          <img data-bear-pose="clipboard" src="/bear-demo/fullbody/bear-clipboard-900.webp" srcset="/bear-demo/fullbody/bear-clipboard-900.webp 420w, /bear-demo/fullbody/bear-clipboard-1800.webp 840w"
-            sizes="(max-width: 48rem) 98px, 150px" width="420" height="900" alt="" loading="lazy" class="h-[13rem] w-auto max-w-none md:h-[20rem]" />
-        </div>
-      </div>
-    </section>
   </main>
 
-  <footer class="brochure-world t-small text-brochure-on-muted">
-    <div class={`${column} grid gap-4 border-t border-brochure-on/15 pt-10 pb-28 md:flex md:flex-wrap md:items-center md:justify-between md:pb-10`}>
-      <p class="max-w-3xl md:basis-full">{t.footer.privacy}</p>
-      <p class="flex flex-wrap items-center gap-x-6 gap-y-2 md:basis-full">
-        <a class="inline-flex items-center gap-2 text-brochure-on-muted underline-offset-4 hover:underline" href={whatsapp} data-contact="whatsapp" data-where="footer"><MessageCircle className="size-4" />{t.nav.whatsapp}</a>
-        <a class="inline-flex items-center gap-2 text-brochure-on-muted underline-offset-4 hover:underline" href={`tel:${phone}`} data-contact="call" data-where="footer"><Phone className="size-4" /><bdi dir="ltr" class="tabular-nums">{phoneShown}</bdi></a>
-      </p>
-      <a class="inline-flex items-center gap-3 text-brochure-on-muted no-underline hover:underline" href={kaleemHome}>
-        <img src={`/assets/logo/kaleem-lockup-c${lang === "ar" ? "-ar" : ""}-chalk.svg`} width="73" height="28" alt={t.footer.kaleemAlt} loading="lazy" class="opacity-80" />
-        <span>{t.footer.credit}</span>
-      </a>
-      <p>&copy; <bdi>{year}</bdi> {t.brand}</p>
-      <p class="md:basis-full">{t.footer.map} (<a class="text-brochure-on-muted underline underline-offset-4" href="https://creativecommons.org/licenses/by/3.0/igo/" rel="license noopener" target="_blank">CC BY 3.0 IGO</a>)</p>
+  <!-- the page's end is one with its foot, as on the Kaleem website (components/Footer.astro): one whole screen, the last
+       call high in it and centred, the ways to reach us under it, the small print at the bottom -->
+  <footer id="last" class="brochure-world page-end" aria-labelledby="last-h">
+    <div class="brochure-pattern" aria-hidden="true"><i></i></div>
+    <div class={`${column} page-end-in`}>
+      <button type="button" data-step="-1" data-slot="button" class={buttonVariants({ variant: 'ghost', size: 'lg', className: 'page-end-back t-body h-11 self-center !text-brochure-on hover:!bg-brochure-on/10' })}><ArrowUp /><span>{t.steps.prev}</span></button>
+      <div class="page-end-call grid justify-items-center gap-4 text-center md:gap-6">
+        <h2 id="last-h" class="t-h2 md:!text-6xl">{t.last.h}</h2>
+        <p class="t-sub max-w-xl text-brochure-on-muted">{t.last.body}</p>
+        <a href="#build" data-to-start data-where="last" data-slot="button" class={buttonVariants({ size: 'lg', className: `${toStartDeep} mt-2 w-full sm:w-fit md:mt-4` })}><span>{t.cta}</span><ArrowRight className="rtl:rotate-180" /></a>
+        <a href="#build" data-to-start="order" data-where="last" data-slot="button" class={buttonVariants({ variant: 'outline', size: 'lg', className: `${reach} h-12 w-full !border-brochure-sky/70 px-6 font-medium sm:w-fit` })}><span>{t.order.buttonLong}</span></a>
+        <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:justify-center">
+          <a data-slot="button" class={buttonVariants({ variant: 'outline', size: 'lg', className: reach })} href={whatsapp} data-contact="whatsapp" data-where="footer"><MessageCircle /><span>{t.nav.whatsapp}</span></a>
+          <a data-slot="button" class={buttonVariants({ variant: 'outline', size: 'lg', className: reach })} href={`tel:${phone}`} data-contact="call" data-where="footer"><Phone /><span class="sm:hidden">{t.nav.call}</span><bdi dir="ltr" class="hidden tabular-nums sm:inline">{phoneShown}</bdi></a>
+        </div>
+      </div>
+      <div class="t-small grid gap-3 border-t border-brochure-on/15 pt-5 text-brochure-on-muted md:gap-4 md:pt-6">
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <a class="inline-flex items-center gap-3 text-brochure-on-muted no-underline hover:underline" href={kaleemHome}>
+            <img src={`/assets/logo/kaleem-lockup-c${lang === "ar" ? "-ar" : ""}-chalk.svg`} width="73" height="28" alt={t.footer.kaleemAlt} loading="lazy" class="opacity-80" />
+            <span>{t.footer.credit}</span>
+          </a>
+          <p>&copy; <bdi>{year}</bdi> {t.brand}</p>
+        </div>
+        <p>{t.footer.privacy}</p>
+        <p>{t.footer.map} (<a class="text-brochure-on-muted underline underline-offset-4" href="https://creativecommons.org/licenses/by/3.0/igo/" rel="license noopener" target="_blank">CC BY 3.0 IGO</a>)</p>
+      </div>
     </div>
   </footer>
 
-  <!-- the phone's sticky button, while none of the page's own buttons is on screen (Path.jsx shows it) -->
-  <div data-sticky aria-hidden="true" class="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
-    <a href="#build" data-to-start data-where="sticky" tabindex="-1" data-slot="button" class={buttonVariants({ variant: 'default', size: 'lg', className: `${toStart} w-full` })}><span>{t.cta}</span><ArrowRight className="rtl:rotate-180" /></a>
+  <!-- the phone's Previous and Next, from the second section on, with a mark for each step (deck.js). The
+       button that builds the clinic stands only at the page's start and its end (the owner, 2026-12-23) -->
+  <div data-step-bar class="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+    <div class="step-marks" data-step-marks aria-hidden="true"></div>
+    <div class="step-buttons grid grid-cols-[2fr_3fr] gap-2">
+      <button type="button" data-step="-1" data-slot="button" class={buttonVariants({ variant: 'outline', size: 'lg', className: toStart })}><ArrowUp /><span>{t.steps.prev}</span></button>
+      <button type="button" data-step="1" data-slot="button" class={buttonVariants({ variant: 'default', size: 'lg', className: toStart })}><span>{t.steps.next}</span><ArrowDown /></button>
+    </div>
   </div>
-  <!-- the three sizes grow once when they come into view (bear-demo.css "It grows"); without this script, or with
-       reduced motion, each is its finished still -->
-  <script is:inline>
-    (function () {
-      var all = document.querySelectorAll('[data-draw]');
-      if (!all.length || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) { e.target.setAttribute('data-in', ''); io.unobserve(e.target); } });
-      }, { threshold: 0.15 });
-      all.forEach(function (el) { el.setAttribute('data-armed', ''); io.observe(el); });
-    })();
+  <!-- the drawings move (scenes.js, and deck.js on a phone); if they can't be fetched, the still page -->
+  <script>
+    if ('scenes' in document.documentElement.dataset) import('./scenes.js').then((m) => m.follow()).catch(() => { delete document.documentElement.dataset.scenes; });
+  </script>
+  <!-- the pattern alive (pattern.js), fetched when the browser is idle -->
+  <script>
+    const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 1500));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) idle(() => void import('./pattern.js').then((m) => { for (const el of document.querySelectorAll('.brochure-pattern')) m.alive(el); }).catch(() => {}));
   </script>
   <Path client:load words={words} config={config} />
-  <!-- the full-body variant's bears move (full-bear.js); fetched only in the variant -->
+  <!-- the hero's bear moves (full-bear.js) -->
   <script>
-    if (document.documentElement.dataset.bear === 'full') import('./full-bear.js').then((m) => m.bringAlive());
+    import('./full-bear.js').then((m) => m.bringAlive());
   </script>
 </body>
 </html>

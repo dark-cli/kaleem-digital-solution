@@ -1,7 +1,8 @@
 // The path's one state, its window's: step 1's name and phone, the questions' answers, which screen shows. Kept in this browser on every change
 // and restored quietly, with no notice (a field's X or the window's Back is the way out; the owner, 2026-12-22), and
 // on our server from a valid phone on (lib/client/lead-saver.ts: the lead is sent the moment step 1 is valid, then updated as the answers change). The last button asks demo.kaleem.dev for
-// the test clinic (GET /demo/setup, POST /demo/clinics) and hands the browser over to it.
+// the test clinic, or, when he came for the system itself (mode 'order'; the owner, 2026-12-23), sends the same answers to
+// us on WhatsApp and saves them (GET /demo/setup, POST /demo/clinics) and hands the browser over to it.
 import { useSyncExternalStore } from 'react'
 import { LeadSaver } from '../../lib/client/lead-saver'
 import { readTags } from '../../lib/client/tags'
@@ -37,10 +38,13 @@ const initial = {
   startValid: { name: false, phone: false },
   id: '',
   step: 1,
+  mode: 'test', // test: his test clinic | order: The Bear for his clinic
+  ordered: false, // he asked for the system; stays, so sales sees it whatever he does next
   values: emptyValues(),
   errors: {},
   open: false,
-  screen: 'form', // form | building | refused
+  screen: 'form', // form | building | refused | ordered
+  orderKept: null, // is the order saved with us: null while asking
   marks: ['next', 'next', 'next'],
   summary: '',
   refusal: null, // { kind, details }
@@ -97,7 +101,7 @@ export function boot(c) {
   if (values.specialty && !values.specialtyText) values.specialty = ''
   // Where he stopped: a question, once step 1 was done; else step 1
   const step = keptStart.sent ? Math.min(keptPath?.step ?? FIRST_QUESTION, STEPS) : 1
-  set({ ready: true, start: keptStart, id: keptPath?.id ?? uuid(), step, values })
+  set({ ready: true, start: keptStart, id: keptPath?.id ?? uuid(), step, values, mode: keptPath?.mode === 'order' ? 'order' : 'test', ordered: keptPath?.ordered === true })
   if (restored) track('form_restored', { step: state.step })
   if (keptStart.name && !nameProblem(keptStart.name)) set({ startValid: { ...state.startValid, name: true } })
   // The parser comes when the browser is idle (or when the window opens, whichever is first)
@@ -105,7 +109,7 @@ export function boot(c) {
   idle(() => void loadPhone())
 }
 
-const savePath = () => write(PATH_KEY, { id: state.id, step: state.step, values: state.values, at: new Date().toISOString() })
+const savePath = () => write(PATH_KEY, { id: state.id, step: state.step, mode: state.mode, ordered: state.ordered, values: state.values, at: new Date().toISOString() })
 const saveStart = () => write(START_KEY, state.start)
 
 // ── Step 1 ──
@@ -169,11 +173,13 @@ export async function submitStart() {
 // foot's Back, as in the app; from the first step it closes the window ──
 const entry = (step, depth) => ({ bearPath: true, step, depth })
 /** Any button of the page: the window on step 1, or on the question he stopped at */
-export function openWindow(where) {
+export function openWindow(where, mode = 'test') {
   if (!state.ready) return
+  set({ mode })
+  savePath()
   if (!history.state?.bearPath) history.pushState(entry(state.step, 1), '', '#build')
   set({ open: true, screen: 'form' })
-  track('cta_tapped', { where })
+  track('cta_tapped', { where, mode })
   void loadPhone()
   void askSetup()
 }
@@ -242,7 +248,8 @@ export function next() {
   const errors = {}
   for (const f of QUESTION_FIELDS[state.step] ?? []) { const p = problemOf(f, v); if (p) errors[f] = p }
   if (Object.keys(errors).length) { set({ errors }); return false }
-  if (isLast(state)) { void build(); return true }
+  // the order's last button is a link to WhatsApp (submitOrder)
+  if (isLast(state)) { if (state.mode === 'test') void build(); return true }
   track('step_done', { step: state.step, of: STEPS })
   goTo(state.step + 1)
   return true
@@ -271,7 +278,7 @@ function answersOf(v) {
   for (const d of deps(v)) { const n = Number.parseInt(String(v.staff?.[STAFF_OF[d]] ?? ''), 10); if (Number.isInteger(n)) staff[STAFF_OF[d]] = n }
   if (DOCTORS_N[v.doctors]) staff.doctors = DOCTORS_N[v.doctors]
   const typed = v.specialtyText.trim()
-  return { role: v.role, roleOther: v.role === 'other' ? v.roleOther.trim() : '', specialty: v.specialty || (typed ? 'other' : ''), specialtyOther: v.specialty ? '' : typed, district: v.district, doctors: v.doctors, busy: busyOf(v.doctors), departments: deps(v), staff }
+  return { role: v.role, roleOther: v.role === 'other' ? v.roleOther.trim() : '', specialty: v.specialty || (typed ? 'other' : ''), specialtyOther: v.specialty ? '' : typed, district: v.district, doctors: v.doctors, busy: busyOf(v.doctors), departments: deps(v), staff, system: state.ordered }
 }
 function leadBody(leadState) {
   if (!phoneE164 || !state.start.sent) return null
@@ -280,6 +287,34 @@ function leadBody(leadState) {
     id: state.id, page: 'bear', lang: config.lang, state: leadState, step: state.step, name: state.start.name.trim(),
     phone: phoneE164, city: v.city, answers: answersOf(v), tags, website: v.website ?? '',
   }
+}
+
+// ── The order: The Bear for his clinic ──
+/** The WhatsApp message with his answers, in the page's language, he sends himself */
+export function orderHref() {
+  const v = state.values, w = config.words.order, q = config.words.form.q
+  const role = v.role === 'other' && v.roleOther.trim() ? v.roleOther.trim() : q.role.options[v.role]
+  const parts = deps(v).map((d) => `${q.departments.options[d]} ${v.staff?.[STAFF_OF[d]] ?? ''}`.trim()).join(config.lang === 'ar' ? '، ' : ', ')
+  const lines = [[w.name, state.start.name.trim()], [w.phone, phoneE164 ?? state.start.phone], [w.role, role], [w.specialty, v.specialtyText.trim()],
+    [w.place, v.city && placeOf(v)], [w.doctors, q.doctors.options[v.doctors]], [w.departments, parts]]
+  return `${config.whatsapp}?text=${encodeURIComponent([w.hello, '', ...lines.filter(([, said]) => said).map(([k, said]) => `${k}: ${said}`)].join('\n'))}`
+}
+/** Pressed: the answers checked, saved with us at the same time as WhatsApp opens. False: something is missing.
+    It answers at once, so the browser lets the link open WhatsApp */
+export function submitOrder() {
+  if (!next()) return false
+  if (!phoneE164) phoneE164 = phoneOf(state.start.phone)
+  set({ ordered: true, orderKept: null, screen: 'ordered' })
+  savePath()
+  track('order_sent')
+  void saver.now({ state: 'sent' }).then((ok) => set({ orderKept: ok }))
+  return true
+}
+/** After the order: a test clinic from the same answers */
+export function testAfterOrder() {
+  set({ mode: 'test' })
+  savePath()
+  void build()
 }
 
 // ── The test clinic ──
@@ -371,7 +406,10 @@ export async function build() {
     write(PATH_KEY, null)
     track('demo_opened')
     await wait(600)
-    location.assign(answer.json.handOver)
+    // The app goes on in this page's language (/welcome?lang=…#token)
+    const to = new URL(answer.json.handOver)
+    to.searchParams.set('lang', config.lang)
+    location.assign(to.href)
     return
   }
   const kind = answer.json?.refused?.kind ?? (answer.status === 0 ? 'unreachable' : 'failed')

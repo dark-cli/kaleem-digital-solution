@@ -73,6 +73,8 @@ export interface BearAnswers {
   busy?: Busy;
   /** How many doctors (/bear-demo asks it as a range) */
   doctors?: DoctorCount;
+  /** He asked for the system itself, not only a test clinic */
+  system?: true;
   departments: Department[];
   staff: Partial<Record<StaffRole, number>>;
 }
@@ -171,6 +173,7 @@ function bearAnswers(a: Record<string, unknown>): BearAnswers {
     district: oneOf(DISTRICT_IDS, a.district),
     busy: oneOf(BUSY, a.busy),
     doctors: oneOf(DOCTOR_COUNTS, a.doctors),
+    ...(a.system === true ? { system: true as const } : {}),
     departments: manyOf(ANY_DEPARTMENT, a.departments),
     staff,
   };
@@ -244,7 +247,10 @@ export function checkLead(body: unknown, phoneOf: (page: string, raw: string) =>
 }
 
 /** Which message sales gets, if any, for a save: once when it is sent, once when a visitor left after the phone. */
-export function salesMessageKind(lead: Lead, left: boolean, alreadyTold: string | null): 'sent' | 'left' | 'demo' | null {
+export function salesMessageKind(lead: Lead, left: boolean, alreadyTold: string | null): 'sent' | 'left' | 'demo' | 'system' | null {
+  // An order is told once, even after a test clinic was; nothing after it is news
+  if (alreadyTold === 'system') return null;
+  if (lead.page === 'bear' && lead.answers.system && lead.state !== 'partial') return 'system';
   switch (lead.state) {
     case 'partial': return left && alreadyTold === null ? 'left' : null;
     case 'sent': return alreadyTold === 'sent' || alreadyTold === 'demo' ? null : 'sent';

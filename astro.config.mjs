@@ -15,6 +15,29 @@ import { remarkAutoAlt } from "./src/lib/remark-auto-alt.mjs";
 import { serializeWithLastmod } from "./src/lib/sitemap-lastmod.mjs";
 
 // https://astro.build/config
+// Development only: the live test at demovlanding.kaleem.dev goes through Cloudflare, which tells phones to keep styles and
+// pictures for 4 hours unless they are "no-store". An address without its last slash is answered too, as the real site does.
+const alwaysFresh = {
+  name: 'always-fresh', apply: 'serve', enforce: 'pre',
+  configureServer(server) {
+    // before Astro's own check, which answers 404 without the slash
+    server.httpServer?.prependListener('request', (req) => { req.url = req.url.replace(/^((?:\/en)?\/bear-demo)(?=\?|$)/, '$1/'); });
+    server.middlewares.use((req, res, next) => {
+      const path = req.url.split('?')[0];
+      const writeHead = res.writeHead;
+      res.writeHead = function (code, ...rest) {
+        const headers = rest.find((one) => one && typeof one === 'object');
+        if (headers && !Array.isArray(headers)) for (const name of Object.keys(headers)) if (name.toLowerCase() === 'cache-control') delete headers[name];
+        res.setHeader('Cache-Control', 'no-store');
+        // what a phone kept before this is dropped when it opens the page
+        if (/^(\/en)?\/bear-demo\/$/.test(path)) res.setHeader('Clear-Site-Data', '"cache"');
+        return writeHead.call(this, code, ...rest);
+      };
+      next();
+    });
+  },
+};
+
 export default defineConfig({
   site: "https://kaleem.dev/",
   i18n: {
@@ -44,9 +67,10 @@ export default defineConfig({
   ],
   // The Bear's landing page (/bear-demo/): the clinic app's shadcn parts and stylesheet (src/web-ui, copied as they are)
   // on Tailwind 4; `@/` is their folder. Development only: the page tried on a phone through its own address.
+  devToolbar: { enabled: false },
   server: { allowedHosts: ["demovlanding.kaleem.dev"] },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [alwaysFresh, tailwindcss()],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src/web-ui", import.meta.url)),
@@ -59,6 +83,8 @@ export default defineConfig({
   adapter: cloudflare({
     platformProxy: {
       enabled: true,
+      // Development only: a leads database on this machine, and sales told in the log
+      configPath: "wrangler.dev.json",
     },
   }),
   markdown: {

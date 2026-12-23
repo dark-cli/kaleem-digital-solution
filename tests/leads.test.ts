@@ -103,3 +103,14 @@ test('a specialty not in the list is kept as typed; an unknown district is not',
   assert.equal(out.lead.answers.district, undefined);
   assert.match(leadMessage(out.lead, 'sent'), /Aviation medicine/);
 });
+
+test('an order for the system is known, and sales is told of it once, even after a test clinic', () => {
+  const order = checkLead({ ...bear, state: 'sent', answers: { ...bear.answers, system: true } });
+  assert.ok(order.kind === 'lead' && order.lead.page === 'bear' && order.lead.answers.system === true);
+  if (order.kind !== 'lead') return;
+  assert.equal(salesMessageKind(order.lead, false, null), 'system');
+  assert.equal(salesMessageKind({ ...order.lead, state: 'demo-made' } as typeof order.lead, false, 'demo'), 'system');
+  assert.equal(salesMessageKind(order.lead, false, 'system'), null);
+  const plain = checkLead({ ...bear, state: 'sent', answers: { ...bear.answers, system: 'yes' } });
+  assert.ok(plain.kind === 'lead' && plain.lead.page === 'bear' && plain.lead.answers.system === undefined);
+});

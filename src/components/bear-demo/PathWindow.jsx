@@ -17,7 +17,7 @@ import ClearButton from './ClearButton'
 import IraqMap from './IraqMap'
 import SpecialtySearch from './SpecialtySearch'
 import {
-  STEPS, STAFF_OF, usePath, closeWindow, answer, answerAll, isLast, next, back, retry, fill, typeName, typePhone, checkName, loadPhone, submitStart,
+  STEPS, STAFF_OF, usePath, closeWindow, answer, answerAll, isLast, next, back, retry, fill, typeName, typePhone, checkName, loadPhone, submitStart, orderHref, submitOrder, testAfterOrder,
 } from './path-store'
 
 const Arrow = () => <ArrowRight className="rtl:rotate-180" />
@@ -30,10 +30,19 @@ export default function PathWindow({ words, config }) {
   const s = usePath()
   const f = words.form
   const q = f.q
+  const ordering = s.mode === 'order'
   const dir = config.lang === 'ar' ? 'rtl' : 'ltr'
   // A choice is only chosen; Next goes on, never by itself (the app's: vault/6-mobile/sign-in-start.md "The foot")
   const pick = (name) => (value) => answer(name, value)
   const body = useRef(null)
+  const head = useRef(null)
+  // The head's pattern alive while the window is open (pattern.js)
+  useEffect(() => {
+    if (!s.open) return undefined
+    let end = null, shut = false
+    void import('./pattern.js').then((m) => { if (!shut) end = m.alive(head.current?.querySelector('.brochure-pattern')) }).catch(() => {})
+    return () => { shut = true; end?.() }
+  }, [s.open])
   // Each new question starts at its top, not where the last one was scrolled to
   useLayoutEffect(() => { if (body.current) body.current.scrollTop = 0 }, [s.step, s.screen])
   // Each new question takes the focus: its first control with a mouse and keyboard, its heading on a touch screen
@@ -45,7 +54,7 @@ export default function PathWindow({ words, config }) {
       if (!root) return
       const fine = matchMedia('(hover: hover) and (pointer: fine)').matches
       const control = root.querySelector('[data-step] [role=radio][data-state=checked], [data-step] [role=radio], [data-step] [role=checkbox], [data-step] input:not([tabindex="-1"])')
-      const target = fine && control ? control : root.querySelector('[data-step] h2')
+      const target = fine && control ? control : head.current?.querySelector('h2')
       target?.focus({ preventScroll: false })
     }, 30)
     return () => clearTimeout(t)
@@ -65,6 +74,8 @@ export default function PathWindow({ words, config }) {
       const after = all[all.indexOf(el) + 1]
       if (after) { after.focus(); after.select(); return }
     }
+    // the order's last button is a link: pressed, not gone on from
+    if (ordering && isLast(s)) { head.current?.closest('[role=dialog]').querySelector('[data-next]')?.click(); return }
     void go()
   }
   // Next: step 1 sends the lead and goes on to the questions (a refused field takes the focus); a question goes on
@@ -77,28 +88,36 @@ export default function PathWindow({ words, config }) {
   const last = isLast(s)
   const form = s.screen === 'form'
   const place = fill(words.start.step, { n: s.step, m: STEPS })
-  const asked = s.step === 1 ? { t: words.start.title, why: null } : question(q, s.step)
+  const said = heading(s, words, ordering)
   return (
     <Dialog open={s.open} onOpenChange={(open) => { if (!open) closeWindow() }}>
       <DialogContent dir={dir} aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()} onKeyDown={onKeyDown}
-        className="inset-0 top-0 start-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 bg-card p-0 text-card-foreground rtl:translate-x-0 sm:max-w-none md:inset-auto md:top-[50%] md:start-[50%] md:h-[min(42rem,92dvh)] md:w-[32rem] md:max-w-[32rem] md:translate-x-[-50%] md:translate-y-[-50%] md:rounded-2xl md:border md:rtl:-translate-x-[-50%]">
-        {/* The header: where he is (the step), the close X (the Dialog's own); the window's name for screen readers */}
-        <div className="relative flex h-14 shrink-0 items-center px-5 pe-14">
-          <DialogTitle className="sr-only">{f.title}</DialogTitle>
-          {form && <p className="t-small tabular-nums text-muted-foreground" aria-hidden="true">{place}</p>}
+        className="inset-0 top-0 start-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 bg-card p-0 text-card-foreground rtl:translate-x-0 sm:max-w-none md:inset-auto md:top-[50%] md:start-[50%] md:h-[min(42rem,92dvh)] md:w-[32rem] md:max-w-[32rem] md:translate-x-[-50%] md:translate-y-[-50%] md:overflow-hidden md:rounded-2xl md:border md:rtl:-translate-x-[-50%]">
+        {/* The head, in the page's deep blue: where he is (the step), the question itself, the close X (the Dialog's own);
+            the window's name for screen readers */}
+        <div ref={head} className="path-head brochure-world shrink-0 overflow-hidden pt-2.5 pb-3.5 md:pt-0 md:pb-6 md:rounded-t-[0.9375rem]">
+          <div className="brochure-pattern" aria-hidden="true"><i /></div>
+          <DialogTitle className="sr-only">{ordering ? words.order.title : f.title}</DialogTitle>
+          <div className="hidden h-14 items-center px-8 pe-14 md:flex">
+            {form && <p className="t-small tabular-nums text-brochure-on-muted" aria-hidden="true">{place}</p>}
+          </div>
+          <header key={`${s.screen}${s.step}`} className="q-in grid gap-0.5 px-5 md:gap-1.5 md:px-8">
+            {/* on a phone one line: the question, its place as 2/7, the X */}
+            <div className="flex min-h-9 items-center gap-3 pe-9 md:min-h-0 md:pe-0">
+              <h2 className="t-h2 flex-1 !text-xl !leading-snug outline-none md:!text-[1.625rem]" tabIndex={-1}>{said.t}</h2>
+              {form && <span className="t-small tabular-nums text-brochure-on-muted md:hidden" dir="ltr" aria-hidden="true">{s.step}/{STEPS}</span>}
+            </div>
+            {said.why && <DialogDescription className="t-small text-brochure-on-muted md:!text-[1.0625rem]">{said.why}</DialogDescription>}
+          </header>
           <Progress value={form ? (s.step / STEPS) * 100 : 100} aria-label={place}
-            className="absolute inset-x-0 bottom-0 h-1 rounded-none bg-muted" />
+            className="absolute inset-x-0 bottom-0 h-1 rounded-none bg-brochure-on/15 [&>*]:bg-brochure-sky" />
         </div>
-        <div ref={body} className="flex flex-1 flex-col overflow-y-auto overscroll-contain">
+        <div ref={body} className="flex flex-1 flex-col overflow-y-auto overscroll-contain bg-brochure-ice">
           {/* On a computer a shorter question sits in the window's middle (md:my-auto; a longer one starts at the top and
               scrolls); on a phone each starts at the top, under the header, where the thumb's eye is */}
-          <div className={cn('mx-auto w-full max-w-lg px-5 pt-8 pb-6 md:px-8 md:py-6', !(form && STILL.includes(s.step)) && 'md:my-auto')}>
+          <div className={cn('mx-auto w-full max-w-lg px-5 py-5 md:px-8 md:py-6', !(form && STILL.includes(s.step)) && 'md:my-auto')}>
             {form && (
               <section key={s.step} data-step={s.step} className="q-in grid gap-6">
-                <header className="grid gap-2">
-                  <h2 className="t-h2 outline-none" tabIndex={-1}>{asked.t}</h2>
-                  {asked.why && <DialogDescription className="t-body text-muted-foreground">{asked.why}</DialogDescription>}
-                </header>
                 {s.step === 1 && <StartFields s={s} words={words} />}
                 {s.step === 2 && (
                   <div className="grid gap-2">
@@ -128,7 +147,7 @@ export default function PathWindow({ words, config }) {
                             <Tile><Icon /></Tile>
                             <span className="grid flex-1 gap-0.5">
                               <span>{label}</span>
-                              {d === 'xray' && <span className="t-small font-normal text-muted-foreground">{q.departments.soon}</span>}
+                              {d === 'xray' && !ordering && <span className="t-small font-normal text-muted-foreground">{q.departments.soon}</span>}
                             </span>
                             <Checkbox name="departments" value={d} checked={deps.includes(d)}
                               onCheckedChange={(on) => answer('departments', on ? [...deps, d] : deps.filter((x) => x !== d))} />
@@ -140,7 +159,7 @@ export default function PathWindow({ words, config }) {
                   </fieldset>
                 )}
                 {s.step === 7 && (
-                  <div className="grid divide-y divide-border/70 rounded-xl border border-border/70">
+                  <div className="grid divide-y divide-border/70 rounded-xl border border-border/70 bg-card">
                     {Object.keys(q.departments.options).filter((d) => deps.includes(d)).map((d) => {
                       const role = STAFF_OF[d]
                       const err = s.errors.staff?.[role]
@@ -168,6 +187,7 @@ export default function PathWindow({ words, config }) {
               </section>
             )}
             {s.screen === 'building' && <Building words={words} s={s} />}
+            {s.screen === 'ordered' && <Ordered words={words} s={s} />}
             {s.screen === 'refused' && <Refused words={words} s={s} config={config} />}
           </div>
         </div>
@@ -176,9 +196,13 @@ export default function PathWindow({ words, config }) {
           <div className="shrink-0 border-t border-border/70 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-8">
             <div className="flex justify-end gap-2">
               {s.step > 1 && <Button type="button" data-back variant="outline" size="lg" className="t-body h-12 pointer-coarse:h-12 flex-1 md:flex-none md:min-w-28" onClick={back}>{f.back}</Button>}
-              <Button type="button" data-next size="lg" className="t-body h-12 pointer-coarse:h-12 w-[58%] md:w-auto md:min-w-44" disabled={s.step === 1 && !s.startValid.phone} onClick={go}>
+              {last && ordering ? (
+                <Button asChild size="lg" className="t-body h-12 pointer-coarse:h-12 w-[62%] md:w-auto md:min-w-44">
+                  <a data-next href={orderHref()} target="_blank" rel="noopener" onClick={(e) => { if (!submitOrder()) e.preventDefault() }}><MessageCircle /><span>{words.order.submit}</span></a>
+                </Button>
+              ) : <Button type="button" data-next size="lg" className="t-body h-12 pointer-coarse:h-12 w-[58%] md:w-auto md:min-w-44" disabled={s.step === 1 && !s.startValid.phone} onClick={go}>
                 <span>{last ? f.submit : f.next}</span><Arrow />
-              </Button>
+              </Button>}
             </div>
           </div>
         )}
@@ -191,6 +215,22 @@ export default function PathWindow({ words, config }) {
 const STILL = [3, 4]
 const ORDER = ['1', '2', '3-5', '6-10', 'more']
 const ROLE_ICONS = { 'clinic-owner': BriefcaseMedical, doctor: Stethoscope, manager: ClipboardList, receptionist: ConciergeBell, other: User }
+
+/** What the window's head says: the question, or the screen after them. An order's questions give no reasons about a test clinic */
+function heading(s, words, ordering) {
+  const o = words.order
+  switch (s.screen) {
+    case 'building': return { t: words.building.t, why: s.summary }
+    case 'refused': return { t: words.refused.title, why: null }
+    case 'ordered': return { t: o.sentTitle, why: o.sentBody }
+    default: break
+  }
+  if (s.step === 1) return ordering ? { t: o.title, why: o.why } : { t: words.start.title, why: null }
+  const { t, why } = question(words.form.q, s.step)
+  if (!ordering) return { t, why }
+  return { t, why: s.step === 4 ? why : s.step === 7 ? o.staffWhy : null }
+}
+
 const DEPARTMENT_ICONS = { reception: ConciergeBell, lab: FlaskConical, xray: Scan, pharmacy: Pill, nursing: Syringe, accounts: Calculator }
 // A choice's row: hairline-edged on the window's surface; picked, the selected tint with a primary hairline
 const ROW = 'group t-body flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border/80 bg-card px-3 py-2 text-start font-medium outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-selected has-[[data-state=checked]]:text-selected-foreground has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 data-[state=checked]:border-primary data-[state=checked]:bg-selected data-[state=checked]:text-selected-foreground'
@@ -200,7 +240,7 @@ const westernOnly = (v) => v.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) -
 
 /** A choice's icon: a 40px soft square in the muted role */
 const Tile = ({ children }) => (
-  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground transition-colors duration-150 group-data-[state=checked]:bg-card group-data-[state=checked]:text-selected-foreground group-has-[[data-state=checked]]:bg-card group-has-[[data-state=checked]]:text-selected-foreground [&_svg]:size-5 [&_svg]:stroke-[1.75]" aria-hidden="true">{children}</span>
+  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brochure-ice text-primary transition-colors duration-150 group-data-[state=checked]:bg-card group-data-[state=checked]:text-selected-foreground group-has-[[data-state=checked]]:bg-card group-has-[[data-state=checked]]:text-selected-foreground [&_svg]:size-5 [&_svg]:stroke-[1.75]" aria-hidden="true">{children}</span>
 )
 
 // ── Step 1: the name and the phone, as the mobile app's fields (vault/6-mobile/sign-in.md "Step 1", sign-in-start.md
@@ -327,11 +367,7 @@ function Building({ words, s }) {
     <div className="q-in grid justify-items-center gap-6 text-center" aria-live="polite">
       <img src="/bear-demo/bear-s1-clip-pen1-200.webp" srcSet="/bear-demo/bear-s1-clip-pen1-200.webp 200w, /bear-demo/bear-s1-clip-pen1-320.webp 320w"
         sizes="144px" width="200" height="218" alt="" className="w-36" />
-      <header className="grid gap-2">
-        <h2 className="t-h2">{b.t}</h2>
-        <p className="t-body text-muted-foreground">{s.summary}</p>
-      </header>
-      <ol className="grid w-full divide-y divide-border/70 rounded-xl border border-border/70 text-start">
+      <ol className="grid w-full divide-y divide-border/70 rounded-xl border border-border/70 bg-card text-start">
         {b.steps.map((step, i) => (
           <li key={step} className={cn('flex min-h-14 items-center gap-3 px-4 py-3 text-muted-foreground',
             s.marks[i] === 'now' && 'font-medium text-foreground', s.marks[i] === 'done' && 'text-foreground')}>
@@ -346,6 +382,24 @@ function Building({ words, s }) {
         ))}
       </ol>
       <p className="t-small text-muted-foreground">{making && secs >= 8 ? b.slow : b.later}</p>
+    </div>
+  )
+}
+
+// The order: written into WhatsApp, where he presses Send; saved with us at the same time, said only when it is
+function Ordered({ words, s }) {
+  const o = words.order
+  return (
+    <div className="q-in grid gap-4" aria-live="polite">
+      <img src="/bear-demo/bear-s1-clip-pen1-200.webp" srcSet="/bear-demo/bear-s1-clip-pen1-200.webp 200w, /bear-demo/bear-s1-clip-pen1-320.webp 320w"
+        sizes="144px" width="200" height="218" alt="" className="w-36 justify-self-center" />
+      {s.orderKept !== null && <p className="t-body flex items-start gap-3 rounded-xl border border-border/70 bg-card p-4">
+        {s.orderKept && <CircleCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />}<span>{s.orderKept ? o.saved : o.notSaved}</span>
+      </p>}
+      <div className="grid gap-2">
+        <Button asChild size="lg" className="t-body h-12 pointer-coarse:h-12"><a href={orderHref()} target="_blank" rel="noopener"><MessageCircle /><span>{o.again}</span></a></Button>
+        <Button type="button" variant="outline" size="lg" className="t-body h-12 pointer-coarse:h-12 bg-card" onClick={testAfterOrder}>{words.cta}</Button>
+      </div>
     </div>
   )
 }
@@ -372,8 +426,7 @@ function Refused({ words, s, config }) {
   const canRetry = kind !== 'network' && kind !== 'full'
   return (
     <div className="q-in grid gap-4" role="alert">
-      <h2 className="t-h2">{r.title}</h2>
-      <p className="text-muted-foreground">{text}</p>
+      <p className="t-body text-foreground">{text}</p>
       {s.refusal?.kept
         ? <p className="t-small rounded-lg bg-success-soft p-3 text-success-soft-foreground">{r.kept}</p>
         : <p className="t-small rounded-lg bg-muted p-3">{r.notKept}</p>}

@@ -1,4 +1,4 @@
-// The full-body bear, alive (?bear=full). Each pose is ONE picture, bent smoothly like a puppet: a fine WebGL mesh turns
+// The full-body bear, alive. Each pose is ONE picture, bent smoothly like a puppet: a fine WebGL mesh turns
 // the head about the neck, lifts the chest and the crossed arms, moves the writing paw, while the feet stay planted, so there are no cut
 // layers and no seams. As the half-body bear does (AnimatedBear), his eyes follow the mouse, on the same springs, and a
 // click makes him laugh: his calm face, his laugh and his eyes are small pictures of their own, laid over his face in the

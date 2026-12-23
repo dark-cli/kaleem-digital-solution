@@ -8,7 +8,8 @@
 // FLOE (a white slab) is The Bear, the system under a clinic; THE BLOCKS on it are the clinic (plain blocks: they show
 // how much there is, never real departments); THE DEEP BLOCK, the doctor's badge over it, is the doctor who began. Their motion is CSS only
 // (bear-demo.css "It grows").
-import { Activity, Bell, ConciergeBell, FlaskConical, HeartPulse, Pill, Stethoscope } from 'lucide-react'
+import { Activity, Bell, Calculator, Check, ConciergeBell, FlaskConical, HeartPulse, Pill, Stethoscope } from 'lucide-react'
+import { WAVE, fileAt, tanglePath, wavePath } from './calm-line.js'
 
 const C = { card: 'var(--card)', primary: 'var(--primary)', onPrimary: 'var(--primary-foreground)', muted: 'var(--muted)', selected: 'var(--selected)', line: 'var(--border)', bar: 'var(--input)' }
 
@@ -39,12 +40,12 @@ export function BookingIllustration({ rtl, labels }) {
   const days = []
   for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
     const picked = r === 1 && c === 3
-    days.push(<rect key={`${r}${c}`} x={s.x(px + 20 + c * 25, 18)} y={py + 78 + r * 25} width="18" height="18" rx="5" fill={picked ? C.primary : C.muted} />)
+    days.push(<rect key={`${r}${c}`} className={picked ? 'bk-picked' : 'bk-day'} x={s.x(px + 20 + c * 25, 18)} y={py + 78 + r * 25} width="18" height="18" rx="5" fill={picked ? C.primary : C.muted} />)
   }
   const tip = [[qx - 4, at], [qx - 14, at - 6], [qx - 14, at + 6]].map(([x, y]) => `${s.cx(x)},${y}`).join(' ')
   return (
-    <svg viewBox={`0 0 ${W} 372`} className="h-auto w-full max-w-lg" aria-hidden="true" focusable="false">
-      <g className="drawing-lift">
+    <svg viewBox={`0 32 ${W} 302`} overflow="visible" className="scene-svg h-auto w-full max-w-lg" aria-hidden="true" focusable="false">
+      <g className="bk-queue drawing-lift">
         <rect x={s.x(qx, qw)} y={qy} width={qw} height={36 + rows.length * 52} rx="16" fill={C.card} />
         <path d={topBand(s.x(qx, qw), qy, qw, 36, 16)} fill={C.primary} />
         <text x={s.cx(qx + 16)} y={qy + 23.5} textAnchor="start" fill={C.onPrimary} style={text}>{labels.queue}</text>
@@ -52,7 +53,7 @@ export function BookingIllustration({ rtl, labels }) {
           const y = qy + 36 + i * 52
           const fresh = n === 7
           return (
-            <g key={n}>
+            <g key={n} className={fresh ? 'bk-fresh' : 'bk-row'}>
               {fresh && <path d={bottomBand(s.x(qx, qw), y, qw, 52, 16)} fill={C.selected} />}
               {i > 0 && <line x1={s.cx(qx)} x2={s.cx(qx + qw)} y1={y} y2={y} stroke={C.line} strokeWidth="1" />}
               <circle cx={s.cx(qx + 28)} cy={y + 26} r="14" fill={fresh ? C.primary : C.muted} />
@@ -73,7 +74,7 @@ export function BookingIllustration({ rtl, labels }) {
           )
         })}
       </g>
-      <g className="drawing-lift">
+      <g className="bk-phone drawing-lift">
         <rect x={s.x(px, pw)} y={py} width={pw} height={ph} rx="28" fill={C.card} />
         <rect x={s.x(px + 68, 48)} y={py + 12} width="48" height="5" rx="2.5" fill={C.muted} />
         <circle cx={s.cx(px + 34)} cy={py + 48} r="14" fill={C.selected} />
@@ -82,17 +83,24 @@ export function BookingIllustration({ rtl, labels }) {
         <rect x={s.x(px + 56, 52)} y={py + 52} width="52" height="5" rx="2.5" fill={C.muted} />
         {days}
         {[0, 1, 2].map((i) => (
-          <rect key={i} x={s.x(px + 20 + i * 50, 44)} y={py + 160} width="44" height="24" rx="12"
+          <rect key={i} className="bk-slot" x={s.x(px + 20 + i * 50, 44)} y={py + 160} width="44" height="24" rx="12"
             fill={i === 1 ? C.card : C.card} stroke={C.line} strokeWidth="1.5" />
         ))}
+        <g className="bk-button">
         <rect x={s.x(px + 18, pw - 36)} y={py + 202} width={pw - 36} height="40" rx="12" fill={C.primary} />
         <text x={s.cx(px + pw / 2)} y={py + 227.5} textAnchor="middle" fill={C.onPrimary} style={{ fontSize: 16, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{time}</text>
+        </g>
       </g>
       {/* the booking on its way: from the phone's picked time to the queue's new row */}
+      <clipPath id={`way-${rtl ? 'ar' : 'en'}`}><rect className="bk-way" x={s.x(px + pw, qx - px - pw)} y={at - 12} width={qx - px - pw} height="24" /></clipPath>
+      <g clipPath={`url(#way-${rtl ? 'ar' : 'en'})`}>
       <path d={`M${s.cx(px + pw + 6)} ${at}H${s.cx(qx - 12)}`} fill="none" stroke="var(--color-brochure-sky)" strokeWidth="2.5" strokeDasharray="7 6" strokeLinecap="round" />
       <polygon points={tip} fill="var(--color-brochure-sky)" />
+      </g>
+      <g className="bk-bell">
       <circle cx={s.cx(px + pw - 12)} cy={py + 6} r="22" fill="var(--color-brochure-sky)" stroke="var(--color-brochure-deep)" strokeWidth="4" />
       <Bell x={s.cx(px + pw - 12) - 11} y={py - 5} width="22" height="22" color="var(--color-brochure-deep)" strokeWidth={1.75} />
+      </g>
     </svg>
   )
 }
@@ -275,7 +283,66 @@ const GROWTH = {
     ],
   },
 }
-export function GrowthScene({ size, rtl }) {
+// The day's mess before: loose papers and notes, [x, y, turn, note?]. Only seen while the scene plays
+const SHEETS = [[52, 58, -16], [112, 138, 12], [96, 34, 8, true], [176, 88, -9], [214, 152, 18, true], [246, 44, 14], [300, 122, -14], [318, 60, 9, true], [40, 142, 10, true]]
+
+/** A calmer clinic (the owner, 2026-12-23: "the weakest one"): the day's loose papers and tangled line gather into one
+    file on one quiet line, and the patient's file (7) goes along it by itself: reception, doctor, lab (whose result goes
+    back to the doctor), accounts. Drawn finished; scenes.js plays it from the mess (the .cm- parts). */
+export function CalmIllustration({ rtl, labels }) {
+  const W = 360
+  const s = sideOf(W, rtl)
+  const icons = [ConciergeBell, Stethoscope, FlaskConical, Calculator]
+  const stations = icons.map((Icon, i) => { const [x, y] = WAVE(i / 3); return { Icon, x: s.cx(x), y, label: labels[i] } })
+  const [, doctor, lab, accounts] = stations
+  const way = rtl ? -1 : 1
+  const [fx, fy] = fileAt(1, rtl)
+  return (
+    <svg viewBox={`0 0 ${W} 206`} overflow="visible" className="scene-svg h-auto w-full max-w-xl" aria-hidden="true" focusable="false">
+      <path className="cm-line" d={wavePath(rtl)} data-tangle={tanglePath(rtl)} fill="none" stroke="var(--color-iso-far-side)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      <path className="cm-gone" d={wavePath(rtl)} pathLength="1" strokeDasharray="1 1" fill="none" stroke={C.primary} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      {stations.map(({ Icon, x, y, label }) => (
+        <g key={label} className="cm-station">
+          <rect x={x - 26} y={y - 26} width="52" height="52" rx="16" fill={C.card} stroke="var(--color-iso-far-side)" strokeWidth="2" />
+          <Icon x={x - 12} y={y - 12} width="24" height="24" color="var(--color-brochure-navy)" strokeWidth={1.75} />
+          <g className="cm-lit">
+            <rect x={x - 26} y={y - 26} width="52" height="52" rx="16" fill={C.primary} />
+            <Icon x={x - 12} y={y - 12} width="24" height="24" color={C.onPrimary} strokeWidth={1.75} />
+          </g>
+          <text x={x} y={y + 47} textAnchor="middle" fill="var(--foreground)" style={{ fontSize: 14, fontWeight: 500 }}>{label}</text>
+        </g>
+      ))}
+      {/* the result's way back, over the line */}
+      <path className="cm-back" d={`M${lab.x - way * 22} ${lab.y - 32}Q${(lab.x + doctor.x) / 2 + way * 8} ${lab.y - 62} ${doctor.x + way * 32} ${doctor.y - 58}`} fill="none" stroke={C.primary} strokeWidth="2" strokeLinecap="round" strokeDasharray="2 6" />
+      <g className="cm-result" transform={`translate(${doctor.x + way * 24} ${doctor.y - 32})`}>
+        <rect x="-13" y="-16" width="26" height="32" rx="6" fill={C.card} stroke={C.primary} strokeWidth="2" />
+        <path d="M-7 -7h14M-7 -1h9" stroke="var(--color-iso-far-shade)" strokeWidth="2.5" strokeLinecap="round" />
+        <Check x={-7} y={1} width="14" height="14" color={C.primary} strokeWidth={3} />
+      </g>
+      {SHEETS.map(([x, y, turn, note], i) => (
+        <g key={i} className="cm-sheet" data-x={s.cx(x)} data-y={y} data-turn={turn} transform={`translate(${s.cx(x)} ${y}) rotate(${turn})`}>
+          {note
+            ? <><rect x="-13" y="-13" width="26" height="26" rx="4" fill="var(--color-brochure-sky)" /><path d="M-7 -4h14M-7 3h8" stroke="var(--color-iso-seed)" strokeWidth="2" strokeLinecap="round" opacity=".6" /></>
+            : <><rect x="-16" y="-20" width="32" height="40" rx="5" fill={C.card} stroke="var(--color-iso-far-shade)" strokeWidth="1.5" /><path d="M-9 -10h18M-9 -3h18M-9 4h11" stroke="var(--color-iso-far-side)" strokeWidth="2.5" strokeLinecap="round" /></>}
+        </g>
+      ))}
+      <g className="cm-file" transform={`translate(${fx} ${fy})`}>
+        <path d="M-22 -12a5 5 0 0 1 5 -5h10l5 5h19a5 5 0 0 1 5 5v18a5 5 0 0 1 -5 5h-34a5 5 0 0 1 -5 -5Z" fill="var(--color-brochure-deep)" stroke={C.card} strokeWidth="2.5" />
+        <text x="0" y="8.5" textAnchor="middle" fill={C.onPrimary} style={{ fontSize: 17, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>7</text>
+      </g>
+      <g className="cm-done">
+        <circle cx={accounts.x + way * 24} cy={accounts.y + 20} r="11" fill="var(--color-brochure-sky)" stroke={C.card} strokeWidth="2.5" />
+        <Check x={accounts.x + way * 24 - 7} y={accounts.y + 13} width="14" height="14" color="var(--color-brochure-deep)" strokeWidth={3} />
+      </g>
+    </svg>
+  )
+}
+
+/** For the page that follows the scroll (scenes.js): the big clinic's blocks in the order it grows, one clinic all the way.
+    1 the reception beside the doctor, 2 the blocks round them, 3 the outer rows */
+const stageOf = ([x, y, , , , , , icons]) => (icons?.front === ConciergeBell ? 1 : x > 1.3 && y > 1.3 ? 2 : 3)
+
+export function GrowthScene({ size, rtl, staged }) {
   const { floe: [fw, fd], blocks } = GROWTH[size]
   const u = 33, W = 340, top = Math.max(1.5, ...blocks.map((b) => b[4] - (b[0] + b[1]) * 0.5)) * u + 10
   const H = Math.round(top + ((fw + fd) / 2) * u + 0.68 * u + 8)
@@ -283,19 +350,19 @@ export function GrowthScene({ size, rtl }) {
   const seedAt = [fw - 0.35 - SEED[0], fd - 0.35 - SEED[1]] // the front corner
   const order = [...blocks].sort((a, b) => a[0] + a[2] + a[1] + a[3] - (b[0] + b[2] + b[1] + b[3]))
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" data-draw="once" aria-hidden="true" focusable="false">
+    <svg viewBox={`0 0 ${W} ${H}`} className={`h-auto w-full ${staged ? 'scene-svg' : ''}`} aria-hidden="true" focusable="false">
       <Floe w3={w3} size={[fw, fd]} className="grow-floe" />
       {order.map(([x, y, w, d, h, paint, kind = 'box', icons = {}], i) => {
         const Kind = KINDS[kind]
         const block = { w3, at: [x, y], size: [w, d, h], paint }
         return (
-          <g key={i} className="grow-block" style={{ '--i': i }}>
-            <Kind {...block} id={`round-${size}-${i}`} />
+          <g key={i} className="grow-block" data-stage={staged ? stageOf([x, y, w, d, h, paint, kind, icons]) : undefined}>
+            <Kind {...block} id={`round-${size}-${staged ? 's' : ''}${i}`} />
             {Object.entries(icons).map(([wall, icon]) => <Mark key={wall} {...block} kind={kind} wall={wall} icon={icon} />)}
           </g>
         )
       })}
-      <Seed w3={w3} at={seedAt} size={SEED} id={`doctor-${size}`} />
+      <Seed w3={w3} at={seedAt} size={SEED} id={`doctor-${size}${staged ? '-s' : ''}`} className="grow-seed" />
     </svg>
   )
 }

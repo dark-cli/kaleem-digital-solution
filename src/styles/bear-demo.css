@@ -35,18 +35,25 @@
 
 html { scroll-behavior: smooth; scroll-padding-block-start: 5rem; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-/* the phone's sticky button slides in once the hero's form is passed (Path.jsx sets data-on) */
-[data-sticky] { translate: 0 110%; transition: translate 0.25s ease; }
-[data-sticky][data-on] { translate: 0 0; }
-/* the hero's bear: its still fades out as the animated canvas (AnimatedBear sets its opacity to 1) fades in */
-[data-bear-figure] > img { transition: opacity 0.24s ease-out; }
-[data-bear-figure]:has(canvas[style*='opacity: 1']) > img { opacity: 0; }
-/* his coat's foot melts into whatever is behind him: the bottom ~13 % of the box fades to transparent, on the still
-   and the canvas alike (both reach 7 % above the box, so the fade starts at 88 % of their own height) */
-[data-bear-figure] > img, [data-bear-figure] canvas {
-  mask-image: linear-gradient(to bottom, #000 0 88%, transparent 100%);
-}
-
+/* the phone's Previous and Next, up from the second section on (deck.js), with a mark for each step along the top edge */
+[data-step-bar] { translate: 0 110%; visibility: hidden; transition: translate 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.3s; }
+[data-step-bar][data-steps] { translate: 0 0; visibility: visible; }
+/* at the page's end the bar slides away whole, and the end has its own way back at its top (deck.js) */
+.page-end-back { display: none; }
+html[data-deck] .page-end-back { display: inline-flex; }
+/* the presentation: free scrolling ends */
+html[data-deck] { overflow: hidden; overscroll-behavior: none; }
+/* ── The page's end, one with its foot: at least one whole screen, so at the end of the page nothing else is in sight */
+.page-end { display: flex; min-block-size: 100vh; min-block-size: 100lvh; }
+.page-end-in { display: flex; flex: 1; flex-direction: column; gap: 2rem; padding-block: clamp(3rem, 11vh, 8rem) 1.5rem; }
+.page-end-call { flex: 1; align-content: start; }
+@media (min-width: 48rem) { .page-end-call { align-content: center; } .page-end-in { padding-block-end: 2.5rem; } }
+.step-marks { display: flex; gap: 0.25rem; margin-block: -0.25rem 0.5rem; }
+.step-marks > i { flex: 1; block-size: 3px; border-radius: 2px; background: color-mix(in srgb, var(--primary) 18%, transparent); transition: background-color 0.25s; }
+.step-marks > i[data-on] { background: var(--primary); }
+/* The questions' window wears the page's colours: its head the deep blue with the pattern, its body the light band's ice */
+.path-head .brochure-pattern::after { background: var(--veil); --veil: color-mix(in srgb, var(--color-brochure-deep) 45%, transparent); }
+[role='dialog']:has(.path-head) > [data-slot='dialog-close'] { z-index: 1; top: 0.375rem; inset-inline-end: 0.5rem; display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; color: var(--color-brochure-on); opacity: 1; }
 /* The questions' window: each new question (and the building screen) fades and rises in, once, 200 ms on the page's
    one ease; transform and opacity only, none with reduced motion */
 @keyframes bear-q-in { from { opacity: 0; transform: translateY(8px); } }
@@ -86,12 +93,19 @@ html { scroll-behavior: smooth; scroll-padding-block-start: 5rem; }
 }
 :root { --brochure-pattern-opacity: 0.28; --brochure-pattern-size: 13.75rem; }
 .brochure-world { position: relative; isolation: isolate; background-color: var(--color-brochure-deep); color: var(--color-brochure-on); }
-.brochure-pattern::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
-  background: url('/bear-demo/pattern-icons.webp') 0 0 / var(--brochure-pattern-size) repeat;
-  opacity: var(--brochure-pattern-opacity);
-  mask-image: linear-gradient(to bottom, #000 0, transparent 32%, transparent 68%, #000 100%);
-}
+.brochure-pattern { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* it drifts slowly and for ever (the owner, 2026-12-23): moved by exactly one tile, so it has no start and no end. Drawn by
+   code (an SVG tile), so it is sharp on every screen; kept as its own ready layer, so moving it costs a phone nothing */
+.brochure-pattern > i { position: absolute; inset: calc(-1 * var(--brochure-pattern-size)) 0 0 calc(-1 * var(--brochure-pattern-size)); opacity: var(--brochure-pattern-opacity);
+  background: url('/bear-demo/pattern-icons.svg') 0 0 / var(--brochure-pattern-size) repeat; will-change: transform; animation: pattern-drift 48s linear infinite; }
+/* the shader over it (pattern.js), the CSS one then away; it stays where there is no WebGL2 */
+.brochure-pattern > canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.brochure-pattern[data-shader] > i { display: none; }
+/* fainter behind the words and the small print: the blue itself laid over it, not a mask (a mask is worked out again at every frame) */
+.brochure-pattern::after { content: ''; position: absolute; inset: 0; --veil: color-mix(in srgb, var(--color-brochure-deep) 70%, transparent);
+  background: linear-gradient(to bottom, transparent 0, var(--veil) 16%, var(--veil) 46%, transparent 58%, transparent 64%, var(--veil) 76%); }
+@keyframes pattern-drift { to { transform: translate3d(var(--brochure-pattern-size), var(--brochure-pattern-size), 0); } }
+@media (prefers-reduced-motion: reduce) { .brochure-pattern > i { animation: none; } }
 /* the hero's mountain (preloaded in the head): painted as the scene's backdrop, behind the words and the form; not
    mirrored in Arabic */
 .hero-scene::before { content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
@@ -111,37 +125,75 @@ html { scroll-behavior: smooth; scroll-padding-block-start: 5rem; }
 .drawing-lift { filter: drop-shadow(0 16px 24px color-mix(in oklab, var(--color-brochure-ink) 55%, transparent)); }
 .drawing-rest { filter: drop-shadow(0 12px 20px color-mix(in oklab, var(--color-brochure-navy) 14%, transparent)); }
 
-/* A calmer day's flow: the lab's result goes back to the doctor, a dashed line at the cards' reading end from the
-   third card's middle up to the second's (cards 4rem, the arrows between them 2.25rem), an arrowhead into the doctor */
-.flow-back { position: absolute; inset-inline-end: 0; inset-block-start: 8.25rem; block-size: 6.25rem; inline-size: 1.75rem;
-  border: 2px dashed var(--primary); border-inline-start: 0; border-start-end-radius: 0.75rem; border-end-end-radius: 0.75rem; color: var(--primary); }
-.flow-back > svg { position: absolute; inset-block-start: -0.6875rem; inset-inline-start: -0.5rem; }
+/* The calm section's mess before is only for the scene that plays */
+html:not([data-scenes]) .cm-sheet { display: none; }
+.calm-panel { padding-block: 1rem; }
+@media (min-width: 48rem) { .calm-panel { border-radius: 1.5rem; background: var(--color-brochure-ice); padding: 4rem 2.5rem; } }
 
-/* ── It grows (illustrations.jsx GrowthScene). Without JS or with reduced motion nothing here applies and each size
-   is its finished still. The page's small script arms a drawing ([data-armed]: held at its first frame, which is
-   already a whole picture: the doctor's block on a small floe) and lets it run once when it comes into view
-   ([data-in]): the floe widens from under his block, then the blocks land one by one. Transform and opacity only. ── */
-@keyframes grow-floe { from { transform: scale(0.36); } }
-@keyframes grow-block { from { opacity: 0; transform: translateY(-22px); } }
-[data-armed] .grow-floe { transform-box: fill-box; transform-origin: 50% 100%; animation: grow-floe 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--grow-wait, 0s) both paused; }
-[data-armed] .grow-block { animation: grow-block 480ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--grow-wait, 0s) + 250ms + var(--i) * 55ms) both paused; }
-[data-armed][data-in] :is(.grow-floe, .grow-block) { animation-play-state: running; }
-/* side by side, the three sizes grow in turn */
-@media (min-width: 48rem) { .grow-2 { --grow-wait: 250ms; } .grow-3 { --grow-wait: 600ms; } }
-@media (prefers-reduced-motion: reduce) { :is(.grow-floe, .grow-block) { animation: none !important; } }
+/* ── The page follows the scroll (scenes.js; the owner, 2026-12-23): each of the three sections is one screen that stays
+   while its drawing is put together by the scroll, and is taken apart scrolling up. Only with [data-scenes] on <html>
+   (set in the head, never with reduced motion); without it, and in a scene too tall for its screen ([data-loose]), the
+   parts stand still in the page. The places: the title, the drawing, then the points; from 48rem the drawing beside. ── */
+.scene-pin { display: grid; gap: 2rem; align-items: center; }
+.scene-draw { display: grid; justify-items: center; }
+.scene-only { display: none; }
+@media (min-width: 48rem) {
+  .scene-pin { grid-template: 'head draw' auto 'points draw' auto / 1fr 1fr; gap: 2.5rem 5rem; }
+  .scene-pin > .scene-head { grid-area: head; align-self: end; } .scene-pin > .scene-draw { grid-area: draw; } .scene-pin > .scene-points { grid-area: points; align-self: start; }
+  .scene-two { grid-template: 'draw head' auto 'draw points' auto / 1fr 1fr; }
+  html:not([data-scenes]) .scene-sizes { display: block; }
+  html:not([data-scenes]) .sizes-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-block-start: 4rem; }
+}
+html:not([data-scenes]) .sizes-list { display: grid; gap: 3rem; }
+[data-scenes] .scene-only { display: grid; }
+[data-scenes] .still-only { display: none; }
+[data-scenes] .scene-track:not([data-loose]) { block-size: 320svh; }
+[data-scenes] .scene-track:not([data-loose]) > .scene-pin { position: sticky; inset-block-start: 0; block-size: 100svh; }
+[data-scenes] section:has(> .scene-track:not([data-loose])) { padding-block: 0; }
+@media (min-width: 48rem) {
+  [data-scenes] .scene-track:not([data-loose]) > .scene-pin { align-content: center; }
+  [data-scenes] .scene-draw > .scene-svg { max-block-size: 74svh; }
+  [data-scenes] .sizes-list > li { padding-block: 1.25rem; border-block-start: 1px solid var(--border); }
+}
+@media (max-width: 47.99rem) {
+  /* one screen each, as tall as the phone's largest, so the next never shows under the bar (deck.js) */
+  [data-scenes] .scene-track:not([data-loose]) { block-size: 100lvh; }
+  html[data-deck] .page-end { block-size: 100dvh; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+  html[data-deck] .page-end-in { block-size: max-content; min-block-size: 100%; padding-block: 1rem 1.5rem; gap: 1.5rem; }
+  /* the drawing takes what the words leave; the foot is kept for Previous and Next */
+  [data-scenes] .scene-track:not([data-loose]) > .scene-pin { grid-template-rows: auto minmax(9rem, 1fr) auto; gap: 1rem; padding-block: 1.75rem 6.25rem; }
+  [data-scenes] .scene-track:not([data-loose]) .scene-draw { block-size: 100%; min-block-size: 0; align-items: center; }
+  [data-scenes] .scene-track:not([data-loose]) .scene-svg { block-size: 100%; max-block-size: 24rem; min-block-size: 0; }
+  /* the booking's points stay under one another; the sizes come one at a time, each in the same place */
+  [data-scenes] .scene-track:not([data-loose]) .scene-points { display: grid; gap: 0.625rem; }
+  [data-scenes] .scene-track:not([data-loose]) .scene-points > li { align-content: start; gap: 0; border: 0; padding-block: 0; }
+  [data-scenes] .scene-track:not([data-loose]) .scene-points:not(.sizes-list) > li > span { font-size: 0.875rem; line-height: 1.5; }
+  [data-scenes] .scene-track[data-tight]:not([data-loose]) .scene-points:not(.sizes-list) > li > span { display: none; }
+  [data-scenes] .scene-track:not([data-loose]) .sizes-list > li { grid-area: 1 / 1; gap: 0.25rem; }
+  [data-scenes] .scene-track:not([data-loose]) .calm-panel { padding: 0; }
+  /* a filter is drawn again at every step of the scroll: none on a phone */
+  [data-scenes] .drawing-lift { filter: none; }
+  [data-scenes] .drawing-rest { filter: none; box-shadow: 0 8px 20px -8px color-mix(in oklab, var(--color-brochure-navy) 28%, transparent); }
+}
+/* the hero's mountain stays a little behind as the page leaves it */
+[data-scenes] .hero-scene::before { inset-block: 0 -14%; transform: translate3d(0, calc(var(--away, 0) * 12%), 0); }
 
-/* ── The full-body bear, a variant (?bear=full, BearDemoPage's head): off by default, and then the half-body one is
-   away. He stands: a soft shadow in the brochure's navy under his feet. At the last call he stands on the footer's
-   line, at the band's reading end (under the words on a phone). ── */
-.bear-full { display: none; position: relative; }
-[data-bear='full'] .bear-full { display: block; }
-[data-bear='full'] .bear-half { display: none; }
+/* ── The hero's bear, full body. He stands: a soft shadow in the brochure's navy under his feet. ── */
 .bear-alive { position: absolute; max-width: none; cursor: pointer; }
 .bear-stands::after { content: ''; position: absolute; inset-inline: 12%; inset-block-end: -0.375rem; block-size: 0.875rem; z-index: -1;
   border-radius: 50%; background: var(--color-brochure-ink); opacity: 0.55; filter: blur(6px); }
-[data-bear='full'] .bear-last { margin-block: 1.5rem -5rem; }
-@media (min-width: 48rem) {
-  [data-bear='full'] .bear-last { position: absolute; margin: 0; inset-block-end: 0; inset-inline-end: max(2rem, calc((100vw - 72rem) / 2 + 2rem)); }
+
+/* ── The hero on a phone: the bear stands behind the button as behind a desk. He is cut at the button's upper edge (never
+   faded), larger than when he stood under it, and as tall as the first screen leaves, so the button stays on it ── */
+@media (max-width: 47.99rem) {
+  .hero-scene { --bear-tall: clamp(9rem, 100svh - 30.5rem, 15rem); }
+  .hero-desk { order: 2; position: relative; z-index: 1; }
+  .hero-desk > a { box-shadow: 0 -10px 24px -6px color-mix(in oklab, var(--color-brochure-ink) 55%, transparent); }
+  .hero-scene .bear-stands { order: 1; margin-block: 0.5rem -1.5rem; }
+  .hero-scene .bear-stands { block-size: var(--bear-tall); clip-path: inset(-20% -60% 0 -60%); }
+  .hero-scene .bear-stands img { block-size: calc(var(--bear-tall) * 2); }
+  .hero-scene .bear-stands .bear-alive { block-size: calc(var(--bear-tall) * 2 * 1.09) !important; inset-block-start: calc(var(--bear-tall) * 2 * -0.07) !important; }
+  .hero-scene .bear-stands::after { content: none; }
 }
 
 /* ── The questions' map of Iraq (IraqMap.jsx): the map moves in on a governorate; a picked place in the primary ── */

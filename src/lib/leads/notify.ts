@@ -9,7 +9,7 @@ export interface NotifyEnv {
   TELEGRAM_CHAT_ID?: string; // a Worker secret: the sales chat
 }
 
-export type MessageKind = 'sent' | 'left' | 'demo';
+export type MessageKind = 'sent' | 'left' | 'demo' | 'system';
 
 export interface Notifier {
   name: string;
@@ -20,6 +20,7 @@ const HEAD: Record<MessageKind, string> = {
   sent: 'New request',
   left: 'Stopped before sending (gave a phone; may still finish)',
   demo: 'Test clinic',
+  system: 'WANTS THE BEAR',
 };
 
 /** The clinic's district by its English name, when The Bear's page gave one */

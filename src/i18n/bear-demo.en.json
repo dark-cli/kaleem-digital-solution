@@ -9,7 +9,8 @@
     "home": "The Bear, top of the page",
     "switch": "العربية",
     "switchLabel": "اقرأ هذه الصفحة بالعربية",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "call": "Call us"
   },
   "cta": "Build my test clinic",
   "hero": {
@@ -47,10 +48,6 @@
         "d": "The patient gets a reminder the day before"
       }
     ],
-    "try": {
-      "line": "Try a booking in your test clinic: see your clinic as patients find it in the app, and the booking arriving in the queue",
-      "link": "Try a booking in my test clinic"
-    },
     "labels": {
       "queue": "Your clinic's queue",
       "fresh": "New booking"
@@ -75,41 +72,35 @@
         "t": "Health centre or hospital",
         "d": "The lab, the pharmacy and every other department join the same system you started with"
       }
-    ],
-    "try": {
-      "line": "Draw your doctors and departments in your test clinic, as they are today",
-      "link": "Build my clinic's map"
-    }
+    ]
   },
   "calm": {
-    "h": "A calmer clinic, from the first patient to the last",
-    "body": "Reception sees who is waiting, the doctor opens the file in one tap, the lab sends the result back to him, and the day ends with the money counted. One system does it, so nobody runs between rooms.",
-    "stations": [
+    "h": "The patient's file moves by itself, and your team stays calm",
+    "body": "One file for each patient, instead of papers, calls and walking between rooms",
+    "points": [
       {
-        "name": "Reception",
-        "tag": "Checked in"
+        "t": "Everyone knows who is next",
+        "d": "Reception checks a patient in, and the doctor sees the name at once"
       },
       {
-        "name": "Doctor",
-        "tag": "Test ordered"
+        "t": "The result comes back by itself",
+        "d": "The lab writes it, and the doctor reads it in the patient's file"
       },
       {
-        "name": "Lab",
-        "tag": "Result sent to the doctor"
-      },
-      {
-        "name": "Accounts",
-        "tag": "Bill paid"
+        "t": "You close with the accounts ready",
+        "d": "Each payment is recorded when it is made, so there is nothing to count"
       }
     ],
-    "try": {
-      "line": "Follow one patient in your test clinic from reception to the doctor and the lab, and watch the result come back and the bill close",
-      "link": "Follow a patient in my test clinic"
-    }
+    "stations": [
+      "Reception",
+      "Doctor",
+      "Lab",
+      "Accounts"
+    ]
   },
   "last": {
-    "h": "Start with your name and phone",
-    "body": "A minute of questions, and your own test clinic opens"
+    "h": "Still not sure? That's OK",
+    "body": "Try The Bear with your team without paying anything, then decide"
   },
   "footer": {
     "privacy": "We keep what you write here to call you and set up your clinic, and we never share it. Write to us if you want it deleted.",
@@ -273,5 +264,30 @@
     "body": "We are a team in Iraq, and you can reach a real person any day",
     "whatsapp": "Message us on WhatsApp",
     "call": "Call us"
+  },
+  "steps": {
+    "next": "Next",
+    "prev": "Previous"
+  },
+  "order": {
+    "button": "Get The Bear",
+    "buttonLong": "Get The Bear for my clinic",
+    "title": "Get The Bear for your clinic",
+    "why": "Answer a few questions, then send them to us on WhatsApp, and our team replies to you there",
+    "submit": "Send on WhatsApp",
+    "sentTitle": "One step left: press Send in WhatsApp",
+    "sentBody": "Your request is written there, ready to send",
+    "saved": "Your request and number are saved with us too, so our team can reach you",
+    "notSaved": "Your request reaches us only when you press Send in WhatsApp",
+    "again": "Open WhatsApp again",
+    "staffWhy": "A rough number is fine",
+    "hello": "Hello, I would like The Bear for my clinic",
+    "name": "Name",
+    "phone": "Phone",
+    "role": "My role in the clinic",
+    "specialty": "Specialty",
+    "place": "The clinic's place",
+    "doctors": "Doctors",
+    "departments": "Departments and their staff"
   }
 }
