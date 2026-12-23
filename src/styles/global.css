@@ -115,7 +115,7 @@
 /* ─── Sky material ─────────────────────────────────────────────
    Any element with data-sky="" becomes a starfield window. The engine
    in StarfieldControls injects a <canvas> child that fills the element
-   and renders through a shared WebGL context. Because every canvas uses
+   and copies its slice from the page's one WebGL context. Because every canvas uses
    the same shader + shared time source and computes its stars against
    its OWN viewport rect (world coordinates), independent [data-sky]
    elements read as a single continuous sky.

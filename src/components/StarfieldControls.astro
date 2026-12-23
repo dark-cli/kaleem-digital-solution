@@ -9,8 +9,13 @@
 // Architecture: the sky is a MATERIAL, not a page background.
 // - Any element with data-sky="" gets its own dedicated canvas.
 // - One shared requestAnimationFrame loop iterates all sky canvases.
-// - Each canvas has its own WebGL context but shares the same shader
-//   source and the same time source.
+// - ONE WebGL context for the whole page, off screen: it draws the window's
+//   sky once a frame, and every canvas (plain 2D) copies its slice of it.
+//   Never a context per element: Chrome on Android keeps 8 at most and
+//   kills the oldest, so the home page (10 skies) lost its header and hero:
+//   a white sheet with a sad-face icon over them.
+// - No WebGL, or the context taken away: the 2D canvases stay clear and the
+//   element's own dark board colour shows, so light text is always readable.
 // - The fragment shader computes stars in world coordinates (window
 //   space, plus drift), and every canvas is pinned to the window, its
 //   element cutting its own shape out of it. So independent canvases
@@ -374,10 +379,7 @@
       '}'
     ].join('\n');
 
-    // ── WebGL program cache ──
-    // We create one context per data-sky element. Small element counts
-    // (~5-10) sit well below the ~16 concurrent-context browser cap.
-    // If we need more, refactor to one shared offscreen context + blit.
+    // ── WebGL program (one context, one program) ──
     function makeProgram(gl) {
       function shader(type, src) {
         const s = gl.createShader(type);
@@ -434,40 +436,57 @@
     }
 
     // ── Sky element registry ──
-    // Map<Element, { canvas, gl, program }>
+    // Map<Element, { canvas, ctx }>
     const skies = new Map();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     // Kaleem --k-board = #1d2320 → linear-ish sRGB approx for the shader.
     const SKY_COLOR = [0.114, 0.137, 0.125];
 
+    // The one shared context, made when the first sky asks for it.
+    let glCanvas = null, gl = null, program = null;
+    function buildProgram() {
+      const made = makeProgram(gl);
+      program = gl.getProgramParameter(made.prog, gl.LINK_STATUS) ? made : null;
+    }
+    function ensureGL() {
+      if (glCanvas) return;
+      glCanvas = document.createElement('canvas');
+      gl = glCanvas.getContext('webgl', {
+        antialias: false, premultipliedAlpha: false, alpha: false
+      });
+      if (!gl) { console.warn('sky: no WebGL'); return; }
+      // The phone may take the context away at any time. The slices keep the
+      // last sky they copied; when it is given back, the drawing goes on.
+      glCanvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); program = null; });
+      glCanvas.addEventListener('webglcontextrestored', buildProgram);
+      buildProgram();
+    }
+
     function attachSky(el) {
       if (skies.has(el)) return;
       const canvas = document.createElement('canvas');
       canvas.className = 'sky-canvas';
       canvas.setAttribute('aria-hidden', 'true');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
       // Insert as first child so element-authored content stays above.
       el.insertBefore(canvas, el.firstChild);
-      const gl = canvas.getContext('webgl', {
-        antialias: false, premultipliedAlpha: false, alpha: false
-      });
-      if (!gl) { console.warn('sky: no WebGL'); return; }
-      const program = makeProgram(gl);
-      gl.useProgram(program.prog);
-      skies.set(el, { canvas: canvas, gl: gl, program: program });
+      skies.set(el, { canvas: canvas, ctx: ctx });
     }
 
     function detachSky(el) {
       const s = skies.get(el);
       if (!s) return;
-      const ext = s.gl.getExtension('WEBGL_lose_context');
-      if (ext) ext.loseContext();
+      s.canvas.width = s.canvas.height = 1;
       if (s.canvas.parentNode) s.canvas.parentNode.removeChild(s.canvas);
       skies.delete(el);
     }
 
     function scanForSkies() {
       const wanted = new Set(document.querySelectorAll('[data-sky]'));
+      if (wanted.size) ensureGL();
       // Add new
       wanted.forEach(function (el) { attachSky(el); });
       // Remove stale
@@ -569,12 +588,18 @@
     // ── Render loop ──
     let raf = 0, startT = 0;
 
-    function renderOne(el, s, tSec) {
+    // Where a sky's slice is this frame: the window's part it shows (CSS px),
+    // and how window px land on its canvas. Null when it is off screen.
+    function sliceOf(el, s) {
+      const vw = window.innerWidth, vh = window.innerHeight;
       const rect = el.getBoundingClientRect();
-      // Skip off-screen elements.
-      if (rect.width <= 0 || rect.height <= 0) return;
-      if (rect.bottom < -100 || rect.top > window.innerHeight + 100 ||
-          rect.right  < -100 || rect.left > window.innerWidth  + 100) return;
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      if (rect.bottom < -100 || rect.top > vh + 100 ||
+          rect.right  < -100 || rect.left > vw + 100) {
+        // Far away: give its picture's memory back until it comes near.
+        if (s.canvas.width > 1 && (rect.bottom < -vh || rect.top > vh * 2)) s.canvas.width = s.canvas.height = 1;
+        return null;
+      }
 
       // The canvas does not ride with its element: it is pinned to the
       // window (position: fixed, the size of the window) and the element
@@ -588,41 +613,33 @@
       // canvas is pinned to that ancestor instead; its real place is
       // measured here, so the stars still land on the right pixels.
       const cr = s.canvas.getBoundingClientRect();
-      if (cr.width <= 0 || cr.height <= 0) return;
-      // The buffer is sized from the canvas's own layout box, not from its
-      // outline on screen: under a parent that is turning or scaling (the
-      // hero's windows) that outline changes every frame, and resizing a
-      // WebGL buffer every frame stalls the page.
-      const pxW = Math.max(1, Math.min(4096, Math.floor((s.canvas.offsetWidth || cr.width) * dpr)));
-      const pxH = Math.max(1, Math.min(4096, Math.floor((s.canvas.offsetHeight || cr.height) * dpr)));
-      if (s.canvas.width !== pxW || s.canvas.height !== pxH) {
-        s.canvas.width = pxW;
-        s.canvas.height = pxH;
-      }
-      const kx = pxW / cr.width, ky = pxH / cr.height;
-      const gl = s.gl, u = s.program.u;
-      gl.viewport(0, 0, pxW, pxH);
-      gl.useProgram(s.program.prog);
-      // Paint only the part the element shows, plus a margin for where it
-      // will be by the time the next frame is drawn (wider the faster it
-      // is moving). The rest is left the plain board colour.
+      if (cr.width <= 0 || cr.height <= 0) return null;
+      // Only the part the element shows, plus a margin for where it will be
+      // by the time the next frame is drawn (wider the faster it moves).
       const dy = Math.abs(rect.top - (s.lastTop == null ? rect.top : s.lastTop));
       s.lastTop = rect.top;
       const m = 120 + dy * 4;
-      const x0 = Math.max(0, Math.floor((rect.left - cr.left - 8) * kx));
-      const x1 = Math.min(pxW, Math.ceil((rect.right - cr.left + 8) * kx));
-      const y0 = Math.max(0, Math.floor((cr.bottom - rect.bottom - m) * ky));
-      const y1 = Math.min(pxH, Math.ceil((cr.bottom - rect.top + m) * ky));
-      gl.disable(gl.SCISSOR_TEST);
-      gl.clearColor(SKY_COLOR[0], SKY_COLOR[1], SKY_COLOR[2], 1);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      if (x1 <= x0 || y1 <= y0) return;
+      const x0 = Math.max(0, cr.left, Math.floor(rect.left - 8)), x1 = Math.min(vw, cr.right, Math.ceil(rect.right + 8));
+      const y0 = Math.max(0, cr.top, Math.floor(rect.top - m)), y1 = Math.min(vh, cr.bottom, Math.ceil(rect.bottom + m));
+      if (x1 <= x0 || y1 <= y0) return null;
+      return { s: s, cr: cr, x0: x0, y0: y0, x1: x1, y1: y1 };
+    }
+
+    // The window's sky, drawn once: only the box that holds every slice.
+    function drawSky(box, tSec) {
+      const u = program.u;
+      const pxW = Math.max(1, Math.min(4096, Math.round(window.innerWidth * dpr)));
+      const pxH = Math.max(1, Math.min(4096, Math.round(window.innerHeight * dpr)));
+      if (glCanvas.width !== pxW || glCanvas.height !== pxH) { glCanvas.width = pxW; glCanvas.height = pxH; }
+      const kx = pxW / window.innerWidth, ky = pxH / window.innerHeight;
+      gl.viewport(0, 0, pxW, pxH);
+      gl.useProgram(program.prog);
       gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(x0, y0, x1 - x0, y1 - y0);
-      // World coordinate = the pixel's place in the WINDOW, so every canvas
-      // shows the same star at the same window pixel. gl_FragCoord.y counts
-      // upward, so the offset is the gap under the canvas.
-      gl.uniform2f(u.uWorldOffset, Math.round(cr.left * kx), Math.round((window.innerHeight - cr.bottom) * ky));
+      // gl's y counts upward.
+      const sx = Math.floor(box.x0 * kx), sy = Math.floor(pxH - box.y1 * ky);
+      gl.scissor(sx, sy, Math.ceil(box.x1 * kx) - sx, Math.ceil(pxH - box.y0 * ky) - sy);
+      // World coordinate = the pixel's place in the window.
+      gl.uniform2f(u.uWorldOffset, 0, 0);
       gl.uniform2f(u.uResolution, pxW, pxH);
       gl.uniform1f(u.uTime, tSec);
       gl.uniform1f(u.uTile, P.tile * dpr);
@@ -634,7 +651,7 @@
       gl.uniform1f(u.uTwDur, P.twdur);
       gl.uniform1f(u.uTwFade, P.twfade);
       gl.uniform3f(u.uSkyColor, SKY_COLOR[0], SKY_COLOR[1], SKY_COLOR[2]);
-      gl.uniform2f(u.uViewport, window.innerWidth * kx, window.innerHeight * ky);
+      gl.uniform2f(u.uViewport, pxW, pxH);
       // How often: so many a minute, shared out over the shader's slots.
       gl.uniform1f(u.uComet, P.cometRate > 0 ? P.comet : 0);
       gl.uniform1f(u.uCometEvery, COMET_SLOTS * 60 / Math.max(P.cometRate, 0.01));
@@ -647,13 +664,36 @@
       gl.uniform1f(u.uSparks, P.sparks);
       gl.uniform1f(u.uMeteorSize, P.meteorSize);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      return { kx: kx, ky: ky };
+    }
+
+    // One sky's canvas takes its slice of the picture.
+    function copySlice(a, k) {
+      const c = a.s.canvas, cr = a.cr;
+      // The buffer is sized from the canvas's own layout box, not from its
+      // outline on screen: under a parent that is turning or scaling (the
+      // hero's windows) that outline changes every frame, and a buffer
+      // resized every frame stalls the page.
+      const pxW = Math.max(1, Math.min(4096, Math.round((c.offsetWidth || cr.width) * dpr)));
+      const pxH = Math.max(1, Math.min(4096, Math.round((c.offsetHeight || cr.height) * dpr)));
+      if (c.width !== pxW || c.height !== pxH) { c.width = pxW; c.height = pxH; }
+      const cx = pxW / cr.width, cy = pxH / cr.height, w = a.x1 - a.x0, h = a.y1 - a.y0;
+      a.s.ctx.drawImage(glCanvas, a.x0 * k.kx, a.y0 * k.ky, w * k.kx, h * k.ky,
+        (a.x0 - cr.left) * cx, (a.y0 - cr.top) * cy, w * cx, h * cy);
     }
 
     function frame(now) {
-      if (!startT) startT = now;
-      const tSec = (now - startT) / 1000;
-      skies.forEach(function (s, el) { renderOne(el, s, tSec); });
       raf = requestAnimationFrame(frame);
+      if (!startT) startT = now;
+      if (!program || gl.isContextLost()) return;
+      const slices = [];
+      skies.forEach(function (s, el) { const a = sliceOf(el, s); if (a) slices.push(a); });
+      if (!slices.length) return;
+      const box = slices.reduce(function (b, a) {
+        return { x0: Math.min(b.x0, a.x0), y0: Math.min(b.y0, a.y0), x1: Math.max(b.x1, a.x1), y1: Math.max(b.y1, a.y1) };
+      }, slices[0]);
+      const k = drawSky(box, (now - startT) / 1000);
+      slices.forEach(function (a) { copySlice(a, k); });
     }
     function stopRAF() { if (raf) cancelAnimationFrame(raf); raf = 0; }
     function startRAF() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -679,6 +719,8 @@
       document.removeEventListener('visibilitychange', visHandler);
       document.removeEventListener('astro:page-load', scanForSkies);
       skies.forEach(function (_, el) { detachSky(el); });
+      const ext = gl && gl.getExtension('WEBGL_lose_context');
+      if (ext) ext.loseContext();
     };
   })();
 </script>
