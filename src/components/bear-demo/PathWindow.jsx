@@ -3,21 +3,24 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight, BriefcaseMedical, Calculator, Check, CircleCheck, ClipboardList, ConciergeBell, FlaskConical, Lock, MessageCircle, Minus,
-  Pill, Plus, Scan, Stethoscope, Syringe, User,
+  Pill, Plus, Scan, Stethoscope, Syringe, User, X,
 } from 'lucide-react'
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui'
 import { Button } from '@/ui/button'
 import { Input } from '@/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/ui/input-group'
 import { Label } from '@/ui/label'
 import { Checkbox } from '@/ui/checkbox'
+import { Popover, PopoverAnchor } from '@/ui/popover'
 import { Progress } from '@/ui/progress'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/dialog'
 import { cn } from '@/lib/utils'
 import ClearButton from './ClearButton'
+import { CountryButton, CountryList } from './CountryCode'
 import IraqMap from './IraqMap'
 import SpecialtySearch from './SpecialtySearch'
 import {
-  STEPS, STAFF_OF, usePath, closeWindow, answer, answerAll, isLast, next, back, retry, fill, typeName, typePhone, checkName, loadPhone, submitStart, orderHref, submitOrder, testAfterOrder,
+  STEPS, STAFF_OF, usePath, closeWindow, answer, answerAll, isLast, next, back, retry, fill, typeName, typePhone, checkName, loadPhone, loadCountries, pickCountry, submitStart, orderHref, submitOrder, testAfterOrder,
 } from './path-store'
 
 const Arrow = () => <ArrowRight className="rtl:rotate-180" />
@@ -118,7 +121,7 @@ export default function PathWindow({ words, config }) {
           <div className={cn('mx-auto w-full max-w-lg px-5 py-5 md:px-8 md:py-6', !(form && STILL.includes(s.step)) && 'md:my-auto')}>
             {form && (
               <section key={s.step} data-step={s.step} className="q-in grid gap-6">
-                {s.step === 1 && <StartFields s={s} words={words} />}
+                {s.step === 1 && <StartFields s={s} words={words} dir={dir} />}
                 {s.step === 2 && (
                   <div className="grid gap-2">
                     <Choices name="role" value={s.values.role} onPick={pick('role')} error={s.errors.role} dir={dir}
@@ -249,7 +252,7 @@ const Tile = ({ children }) => (
 // end once whole, and Next waits until then (the app's Send the code). ──
 const FIELD = 'h-12 pointer-coarse:h-12 bg-field text-base md:text-[1.0625rem]'
 
-function StartFields({ s, words }) {
+function StartFields({ s, words, dir }) {
   const w = words.start
   const id = useId()
   const nameRef = useRef(null)
@@ -263,6 +266,10 @@ function StartFields({ s, words }) {
   })
   const nameError = s.startErrors.name
   const phoneError = s.startErrors.phone
+  const [lib, setLib] = useState(null)
+  const [picking, setPicking] = useState(false)
+  const picked = useRef(false)
+  const openCountries = (open) => { setPicking(open); if (open) loadCountries().then(setLib).catch(() => setPicking(false)) }
   return (
     <div className="grid gap-5">
       <div className="grid gap-2">
@@ -280,25 +287,33 @@ function StartFields({ s, words }) {
       </div>
       <div className="grid gap-2">
         <Label htmlFor={`${id}-phone`} className="t-body font-medium">{w.phoneLabel}</Label>
-        {/* The number runs left to right in Arabic too (the input is ltr, +964 a quiet prefix on the digits' left, the check
-            on their right, as the app's PhoneInput); the wrapper keeps the page's direction, so the X sits at the
-            page's reading end as on every field (the owner, 2026-12-22): [X][+964 0781 100 0302 ✓] in Arabic */}
-        <div className="relative">
-          {/* (in Arabic the X takes the field's left, so +964 moves over beside it while it shows) */}
-          <span className={cn('t-small pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground', s.start.phone && 'rtl:left-11')} dir="ltr" aria-hidden="true">+964</span>
-          <Input
-            ref={phoneRef} id={`${id}-phone`} name="phone" type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr" maxLength={24}
-            enterKeyHint="go" placeholder={w.phoneExample} value={s.start.phone}
-            className={cn(FIELD, 'text-left tracking-[0.02em] tabular-nums', s.start.phone ? 'pl-14 rtl:pl-[6.25rem]' : 'pl-14', s.startValid.phone ? 'pr-20 rtl:pr-11' : 'pr-11 rtl:pr-3')}
-            aria-invalid={phoneError ? true : undefined} aria-describedby={`${id}-phone-line`}
-            onFocus={() => void loadPhone()}
-            onChange={(ev) => { caret.current = typePhone(ev.target.value, ev.target.selectionStart) }}
-          />
-          {s.startValid.phone && (
-            <CircleCheck className="pointer-events-none absolute right-11 rtl:right-3 top-1/2 size-5 -translate-y-1/2 text-primary" aria-label={w.phoneWhole} role="img" />
-          )}
-          {s.start.phone && <ClearButton label={w.clear} onClear={() => { typePhone('', 0); phoneRef.current?.focus() }} />}
-        </div>
+        {/* One field (the owner, 2026-12-24), shadcn's Input Group: the code, a thin line, the number, its check, its X.
+            Left to right in Arabic too, as a number is read, with the X at the page's reading end as on every field
+            (the owner, 2026-12-22): [IQ | X 0781 100 0302 ✓] in Arabic */}
+        <Popover modal open={picking} onOpenChange={openCountries}>
+          <PopoverAnchor asChild>
+            <InputGroup dir="ltr" className="h-12 bg-field">
+              <CountryButton words={w} country={s.start.country} dial={s.start.dial} />
+              <InputGroupInput
+                ref={phoneRef} id={`${id}-phone`} name="phone" type="tel" inputMode="tel" autoComplete="tel-national" dir={s.start.phone || s.start.country === 'IQ' ? 'ltr' : dir /* the hint is a sentence */} maxLength={24}
+                enterKeyHint="go" placeholder={s.start.country === 'IQ' ? w.phoneHint : fill(w.phoneHintOther, { dial: `\u2066${s.start.dial}\u2069` /* +962, never 962+, in Arabic */ })} value={s.start.phone}
+                className="order-2 h-full px-3 text-base tabular-nums pointer-coarse:h-full md:text-[1.0625rem]"
+                aria-invalid={phoneError ? true : undefined} aria-describedby={`${id}-phone-line`}
+                onFocus={() => void loadPhone()}
+                onChange={(ev) => { caret.current = typePhone(ev.target.value, ev.target.selectionStart) }}
+              />
+              {s.startValid.phone && <CircleCheck className="order-3 me-2 size-5 shrink-0 text-primary max-[359px]:hidden" aria-label={w.phoneWhole} role="img" />}
+              {s.start.phone && (
+                <InputGroupAddon align="inline-end" className={cn('p-0', dir === 'rtl' ? 'order-1 -me-3 has-[>button]:mr-[-0.75rem]' : 'order-4 has-[>button]:mr-0')}>
+                  <InputGroupButton size="icon-sm" tabIndex={-1} aria-label={w.clear} title={w.clear} className="h-11 w-10 text-muted-foreground pointer-coarse:h-11 pointer-coarse:w-10"
+                    onMouseDown={(e) => e.preventDefault() /* the keyboard stays up on a phone */} onClick={() => { typePhone('', 0); phoneRef.current?.focus() }}><X /></InputGroupButton>
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+          </PopoverAnchor>
+          {lib && <CountryList words={w} clear={w.clear} dir={dir} country={s.start.country} lib={lib} onPick={(c) => { picked.current = true; pickCountry(c); setPicking(false) }}
+            onShut={(ev) => { if (picked.current) { ev.preventDefault(); picked.current = false; phoneRef.current?.focus() } } /* a pick goes on to the number */} />}
+        </Popover>
         {/* Its line: why the number, or the refusal in its place */}
         <p id={`${id}-phone-line`} className={cn('t-small flex items-start gap-2', phoneError ? 'font-medium text-destructive' : 'text-muted-foreground')} aria-live="polite">
           {!phoneError && <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}<span>{phoneError ?? w.notice}</span>

@@ -6,12 +6,12 @@
 import type { APIRoute } from 'astro';
 import { checkLead, salesMessageKind, STATES, type Lead } from '../../lib/leads/lead';
 import { leadMessage, pickNotifier, type NotifyEnv } from '../../lib/leads/notify';
-import { normalisePhone } from '../../lib/leads/lead';
+import { normalisePhone, otherCountry } from '../../lib/leads/lead';
 import { iraqiPhone } from '../../lib/phone/server';
 
-// The Bear's pages read the phone with the domain's own parser (the page's and the mobile app's); Kaleem's keeps
-// libphonenumber, which takes other countries' numbers too.
-const phoneOf = (page: string, raw: string) => (page === 'bear' ? iraqiPhone(raw) : normalisePhone(raw));
+// The Bear's pages read an Iraqi phone with the domain's own parser (the page's and the mobile app's); another country's
+// (its + and code first, picked in the form) and Kaleem's page are libphonenumber's.
+const phoneOf = (page: string, raw: string) => (page === 'bear' && !otherCountry(raw) ? iraqiPhone(raw) : normalisePhone(raw));
 
 export const prerender = false;
 

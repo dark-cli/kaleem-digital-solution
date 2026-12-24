@@ -114,3 +114,38 @@ test('an order for the system is known, and sales is told of it once, even after
   const plain = checkLead({ ...bear, state: 'sent', answers: { ...bear.answers, system: 'yes' } });
   assert.ok(plain.kind === 'lead' && plain.lead.page === 'bear' && plain.lead.answers.system === undefined);
 });
+
+test("another country's number: read by its own rules, never by Iraq's", async () => {
+  const { otherCountry, normalisePhone } = await import('../src/lib/leads/lead.ts');
+  for (const raw of ['+44 7400 123456', '00447400123456', '+1 415 555 2671']) assert.equal(otherCountry(raw), true, raw);
+  for (const raw of ['07811000302', '+964 781 100 0302', '00964 781 100 0302']) assert.equal(otherCountry(raw), false, raw);
+  assert.equal(normalisePhone('+44 7400 123456'), '+447400123456');
+});
+
+test('the country choice: every country, found by name in both languages or by code; numbers grouped and read', async () => {
+  const c = await import('../src/lib/phone/countries.js');
+  const list = c.countryList('en');
+  assert.ok(list.length > 200);
+  assert.deepEqual(list.map((x: { name: string }) => x.name), list.map((x: { name: string }) => x.name).sort((a: string, b: string) => a.localeCompare(b, 'en')));
+  assert.equal(list.find((x: { id: string }) => x.id === 'IQ')?.name, 'Iraq');
+  for (const [q, id] of [['jordan', 'JO'], ['الأردن', 'JO'], ['الاردن', 'JO'], ['+90', 'TR'], ['0044', 'GB'], ['united king', 'GB']]) assert.ok(c.searchCountries(list, q).some((x: { id: string }) => x.id === id), q);
+  assert.equal(c.searchCountries(list, 'zzz').length, 0);
+  assert.equal(c.readNumber('GB', '7400 123456'), '+447400123456');
+  assert.equal(c.readNumber('GB', '07400 123456'), '+447400123456');
+  assert.equal(c.readNumber('GB', '7400'), null);
+  assert.deepEqual(c.withItsCode('00447400123456'), { country: 'GB', national: '7400123456' });
+  // every digit typed stays, and each can be deleted
+  for (let t = '4155552671'; t; t = t.slice(0, -1)) assert.equal(c.groupNumber('US', t, t.length).shown.replace(/ /g, ''), t);
+});
+
+test('a hint is an instruction or a pattern, never a real-looking phone or a person (the owner, 2026-12-24)', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const lang of ['en', 'ar']) {
+    const { start, form } = JSON.parse(readFileSync(new URL(`../src/i18n/bear-demo.${lang}.json`, import.meta.url), 'utf8'));
+    for (const hint of [start.nameHint, start.phoneHint, start.phoneHintOther, start.countrySearch, form.q.role.other, form.q.specialty.search]) {
+      assert.ok(hint, lang);
+      assert.doesNotMatch(hint, /\d{3}/, hint);
+      assert.doesNotMatch(hint, /Dr\.|د\.|Ali|Hassan|علي|حسن|Noor|النور/, hint);
+    }
+  }
+});

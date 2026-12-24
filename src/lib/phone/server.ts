@@ -1,6 +1,6 @@
 // The domain's phone parser on the server (the site's Worker): the same wasm as the page (phone.js), loaded as a
 // Cloudflare module (@astrojs/cloudflare's `.wasm?module`), so the lead API reads a number exactly as the page and the
-// mobile app do. Only for The Bear's pages (Iraqi numbers); Kaleem's page keeps libphonenumber for other countries.
+// mobile app do. Only for Iraqi numbers on The Bear's pages; every other number is libphonenumber's.
 import wasm from './clinic_phone_web_bg.wasm?module';
 import { initSync, readPhone } from './clinic_phone_web.js';
 

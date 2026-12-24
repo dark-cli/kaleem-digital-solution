@@ -149,6 +149,9 @@ export function normalisePhone(raw: string): string | null {
   return parsed && parsed.isValid() ? parsed.number : null;
 }
 
+/** Is it written with another country's code (+44…), not Iraq's? */
+export const otherCountry = (raw: string): boolean => /^\s*(\+|00)/.test(raw) && !/^(\+|00)964/.test(westernDigits(raw).replace(/[^\d+]/g, ''));
+
 /** A name: letters, at least two characters. */
 export function checkName(raw: unknown): string | null {
   const name = plainText(raw, 80);

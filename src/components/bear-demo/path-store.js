@@ -33,7 +33,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const emptyValues = () => ({ role: '', roleOther: '', specialty: '', specialtyText: '', city: '', district: '', doctors: '', departments: [], staff: {}, website: '' })
 const initial = {
   ready: false,
-  start: { name: '', phone: '', sent: false },
+  start: { name: '', phone: '', country: 'IQ', dial: '+964', sent: false },
   startErrors: { name: null, phone: null },
   startValid: { name: false, phone: false },
   id: '',
@@ -72,12 +72,27 @@ export function loadPhone() {
     await m.ready()
     phone = m
     // What was typed (or kept) before it came: grouped and judged now
+    if (state.start.country !== 'IQ') await loadCountries()
     if (state.start.phone) typePhone(state.start.phone, null, true)
   })
   return phoneLoading
 }
+// Every other country's numbers (lib/phone/countries.js), loaded only when one is wanted
+let countries = null
+let countriesLoading = null
+export function loadCountries() {
+  countriesLoading ??= import('../../lib/phone/countries.js').then((m) => { countries = m; return m }, (e) => { countriesLoading = null; throw e })
+  return countriesLoading
+}
+/** Another country picked: what is typed stays, read again as that country's */
+export function pickCountry({ id, dial }) {
+  begin()
+  set({ start: { ...state.start, country: id, dial } })
+  typePhone(state.start.phone, null)
+}
 /** The phone as the lead keeps it (E.164: + and the domain's international form), or null until whole */
 function phoneOf(text) {
+  if (state.start.country !== 'IQ') return countries?.readNumber(state.start.country, text) ?? null
   if (!phone) return null
   const r = phone.readPhone('iraq', text)
   return r.kind === 'phone' ? `+${r.value.international}` : null
@@ -92,7 +107,7 @@ export function boot(c) {
   track('page_opened')
   const start = read(START_KEY)
   const path = read(PATH_KEY)
-  const keptStart = start && typeof start.name === 'string' ? { name: start.name, phone: start.phone ?? '', sent: start.sent === true } : initial.start
+  const keptStart = start && typeof start.name === 'string' ? { name: start.name, phone: start.phone ?? '', country: start.country ?? 'IQ', dial: start.dial ?? '+964', sent: start.sent === true } : initial.start
   const keptPath = path && typeof path.id === 'string' ? path : null
   const values = { ...emptyValues(), ...(keptPath?.values ?? {}) }
   const restored = !!(keptStart.name || keptStart.phone || keptPath)
@@ -140,15 +155,33 @@ export function typeName(raw) {
 /**
  * The phone field after an edit (the app's PhoneTyping): grouped as typed, the caret after the same digit, a +964 or
  * 00964 turned into the 0, Arabic-Indic digits read. Returns where the caret goes (null: leave it). Until the parser
- * has come, what is typed is kept as it is, its digits made Western.
+ * has come, what is typed is kept as it is, its digits made Western. Another country's number is grouped as that
+ * country writes it; a number typed or pasted with its own + or 00 picks its country once it is whole.
  */
 export function typePhone(raw, caret, quiet = false) {
   if (!quiet) begin()
   let shown = westernDigits(raw)
   let at = caret
-  if (phone) ({ shown, caret: at } = phone.phoneEdited('iraq', raw, caret ?? raw.length))
-  const whole = phone ? phone.phoneTyped('iraq', shown).whole : false
-  phoneE164 = whole ? phoneOf(shown) : null
+  const code = /^\s*(\+|00)/.test(shown)
+  if (code) {
+    if (!countries) void loadCountries().then(() => { if (state.start.phone === shown) typePhone(shown, null, true) }).catch(() => {})
+    const own = countries?.withItsCode(shown)
+    if (own) {
+      set({ start: { ...state.start, country: own.country, dial: countries.dialOf(own.country) } })
+      shown = own.country === 'IQ' ? `0${own.national}` : countries.groupNumber(own.country, own.national, 0).shown
+      raw = shown
+      at = caret === null ? null : shown.length
+      caret = at
+    }
+  }
+  const iraqi = state.start.country === 'IQ'
+  // (a + of another country, not whole yet: left as it is typed)
+  const other = code && /^\s*(\+|00)/.test(shown) && !/^\s*(\+|00)\s*(9(6(4|$)|$)|$)/.test(shown)
+  if (other) shown = shown.replace(/[^\d+ ]/g, '')
+  else if (!iraqi) { if (countries && !code) ({ shown, caret: at } = countries.groupNumber(state.start.country, shown, caret ?? shown.length)) }
+  else if (phone) ({ shown, caret: at } = phone.phoneEdited('iraq', raw, caret ?? raw.length))
+  const whole = iraqi ? !other && !!phone && phone.phoneTyped('iraq', shown).whole : true
+  phoneE164 = whole && !other ? phoneOf(shown) : null
   set({ start: { ...state.start, phone: shown }, startErrors: { ...state.startErrors, phone: null }, startValid: { ...state.startValid, phone: !!phoneE164 } })
   saveStart()
   saver.soon()
